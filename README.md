@@ -33,9 +33,10 @@ automates the paste-and-submit step in Chrome and Firefox.
 Without the extension, nothing changes — the page opens, you paste, you
 submit. The extension is purely additive.
 
-Download `submitter-extension-<version>.zip` from a
-[release](https://github.com/EgorKulikov/submitter/releases) and follow
-the install instructions in `extension/README.md`.
+Install it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/submitter-helper/emkfgacnhdaojdnmehbdnpcjnjgkhhji)
+(Chrome, Edge, Brave) or from
+[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/submitter-helper/).
 
 ## Usage
 
@@ -59,7 +60,8 @@ submitter login yandex
 ```
 
 Accepted short names: `ac`, `atcoder`, `cf`, `codeforces`, `cc`, `codechef`, `ucup`, `uoj`, `yandex`, `ya`,
-`toph`, `kattis`, `eolymp`, `eol`, `luogu`, `lg`, `coderun`, `cr`, `kep`, `kepuz`, `repovive`, `rv`, `doj`. Full URLs
+`toph`, `kattis`, `eolymp`, `eol`, `luogu`, `lg`, `coderun`, `cr`, `kep`, `kepuz`, `repovive`, `rv`, `doj`,
+`samcoding`, `sam`. Full URLs
 also work.
 
 ## Supported sites
@@ -79,6 +81,7 @@ also work.
 | [KEP.uz](https://kep.uz)                                | API                                           | API          | browser cookie (EditThisCookie) |
 | [Repovive](https://repovive.com)                        | API                                           | API          | browser cookie (EditThisCookie) |
 | [DOJ](https://doj.kr)                                   | HTTP                                          | API + HTTP   | browser cookie (EditThisCookie) |
+| [SamCoding](https://samcoding.uz)                       | HTTP                                          | API          | browser cookie (EditThisCookie) |
 
 ### Notes
 
@@ -102,6 +105,9 @@ also work.
   [EditThisCookie](https://www.editthiscookie.com/) extension and paste the JSON when prompted
   - Rejected submissions show each subtask's score and verdict, and the first failing test
     (e.g. `Subtask 1 (0/100): Wrong Answer on test 6/29`)
+- **SamCoding**: on first use, export cookies from a logged-in samcoding.uz tab using
+  [EditThisCookie](https://www.editthiscookie.com/) extension and paste the JSON when prompted
+  - On a compilation error the compiler output is printed (long lines are cut)
 
 ## Examples
 
@@ -153,4 +159,7 @@ submitter "https://repovive.com/contests/10/problems/A" "Rust" solution.rs
 
 # DOJ
 submitter "https://doj.kr/en/problems/5" "Rust" solution.rs
+
+# SamCoding
+submitter "https://samcoding.uz/problems/1/A" "Rust" solution.rs
 ```

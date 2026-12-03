@@ -117,6 +117,13 @@ impl KepClient {
         println!("Language: {}", lang_slug);
 
         let body = target.submit_body(&lang_slug, source);
+        // Django's CSRF check on an HTTPS post: a same-site Referer, and the
+        // csrftoken cookie echoed in a header, as the site's own frontend does.
+        self.http.set_header("referer", &format!("{}{}", BASE_URL, target.web_path()));
+        self.http.set_header("origin", BASE_URL);
+        if let Some(token) = self.http.get_cookie("csrftoken") {
+            self.http.set_header("x-csrftoken", &token);
+        }
         let resp = self.http.post_json(&target.submit_path(), &body.to_string())?;
         let status = resp.status();
         let text = resp

@@ -10,6 +10,7 @@ pub mod yosupo;
 pub mod codeforces;
 pub mod doj;
 pub mod repovive;
+pub mod samcoding;
 pub mod eolymp;
 pub mod extbridge;
 pub mod http;

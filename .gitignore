@@ -19,3 +19,7 @@ atlas-submit.py
 toph_arena_debug.html
 eolymp.png
 CODEFORCES.md
+
+# Store credentials for scripts/publish_extension.py
+.env
+__pycache__/

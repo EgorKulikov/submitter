@@ -109,6 +109,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The extension is published under the release's version number.
+      - name: Set extension version
+        shell: bash
+        run: |
+          version='${{ inputs.version }}'
+          case "$version" in
+            *.*.*) ;;
+            *.*)   version="${version}.0" ;;
+            *)     version="${version}.0.0" ;;
+          esac
+          sed -i "s/^  \"version\": \".*\"/  \"version\": \"$version\"/" extension/manifest.json
+          grep '^  "version"' extension/manifest.json
       - name: Build zip
         shell: bash
         run: |
@@ -142,3 +154,37 @@ jobs:
           name: v${{ inputs.version }}
           generate_release_notes: true
           files: dist/*
+
+  publish-extension:
+    name: Publish extension to the stores
+    # After the GitHub release, so a store problem cannot hold it back.
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The extension is published under the release's version number.
+      - name: Set extension version
+        shell: bash
+        run: |
+          version='${{ inputs.version }}'
+          case "$version" in
+            *.*.*) ;;
+            *.*)   version="${version}.0" ;;
+            *)     version="${version}.0.0" ;;
+          esac
+          sed -i "s/^  \"version\": \".*\"/  \"version\": \"$version\"/" extension/manifest.json
+          grep '^  "version"' extension/manifest.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Uploads only where the store does not have this version yet; see
+      # docs/publishing-extension.md.
+      - name: Publish
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: python3 scripts/publish_extension.py

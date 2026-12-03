@@ -3,7 +3,7 @@ use std::env;
 use std::fs::read_to_string;
 use submitter::{
     atcoder, codechef, coderun, codeforces, doj, eolymp, kattis, kep, luogu, new_yandex, repovive,
-    toph, ucup, yandex, yosupo,
+    samcoding, toph, ucup, yandex, yosupo,
 };
 
 fn site_key_from_url(url: &str) -> Option<String> {
@@ -55,6 +55,7 @@ fn short_name_to_site_key(name: &str) -> Option<String> {
         "kep" | "kepuz" => "kep.uz",
         "repovive" | "rv" => "repovive.com",
         "doj" => "doj.kr",
+        "samcoding" | "sam" => "samcoding.uz",
         _ => return None,
     };
     Some(key.to_string())
@@ -84,6 +85,7 @@ fn do_login(site_key: &str) {
         "kep.uz" => kep::login(),
         "repovive.com" => repovive::login(),
         "doj.kr" => doj::login(),
+        "samcoding.uz" => samcoding::login(),
         _ => {
             eprintln!("Unsupported site: {}", site_key);
             std::process::exit(1);
@@ -157,6 +159,7 @@ fn main() {
         "kep.uz" => kep::submit(url.clone(), language.clone(), source),
         "repovive.com" => repovive::submit(url.clone(), language.clone(), source),
         "doj.kr" => doj::submit(url.clone(), language.clone(), source),
+        "samcoding.uz" => samcoding::submit(url.clone(), language.clone(), source),
         _ => {
             eprintln!("Unsupported domain: {}", site_key);
             std::process::exit(1);

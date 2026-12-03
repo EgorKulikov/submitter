@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2] - 2026-12-03
+
 ### Added
 - AtCoder verdict line now appends the score column for accepted
   submissions, with digits grouped by apostrophe (e.g.
@@ -22,8 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problem page's own form action, verdict polling. Rejected submissions
   get a per-subtask breakdown (score, verdict, first failing test), like
   Eolymp. Short alias: `doj`.
+- SamCoding (`samcoding.uz`) support: cookie-import login, submit through
+  the problem page's form, verdict polling, and the compiler output on a
+  compilation error. Short aliases: `samcoding`, `sam`.
+- The browser extension is now in the
+  [Chrome Web Store](https://chromewebstore.google.com/detail/submitter-helper/emkfgacnhdaojdnmehbdnpcjnjgkhhji)
+  and on
+  [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/submitter-helper/).
+  Each release publishes it to both stores under the release's version
+  number.
 
 ### Fixed
+- KEP.uz: submitting no longer fails with `CSRF Failed: Referer checking
+  failed`; the request now carries the Referer, Origin and CSRF token
+  the site checks.
 - Codeforces: a network error while polling `user.status` no longer
   panics, which dropped the verdict of a submission already made in the
   browser and printed the `apiKey` and `apiSig` in the request URL. It
@@ -79,6 +93,7 @@ First stable release.
 - Pre-built `.deb`, `.dmg` (aarch64), and `.exe` binaries published
   via a manual GitHub Actions release workflow.
 
-[Unreleased]: https://github.com/EgorKulikov/submitter/compare/v1.1...HEAD
+[Unreleased]: https://github.com/EgorKulikov/submitter/compare/v1.2...HEAD
+[1.2]: https://github.com/EgorKulikov/submitter/compare/v1.1...v1.2
 [1.1]: https://github.com/EgorKulikov/submitter/compare/v1.0...v1.1
 [1.0]: https://github.com/EgorKulikov/submitter/releases/tag/v1.0
