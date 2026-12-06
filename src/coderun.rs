@@ -234,10 +234,7 @@ impl CodeRunClient {
                 _ => None,
             })
             .ok_or_else(|| format!("No globalId in response: {}", body))?;
-        println!(
-            "Submission url: {}/problem/{}/solutions/{}",
-            BASE_URL, problem_slug, global_id
-        );
+        crate::events::submitted(&format!("{}/problem/{}/solutions/{}", BASE_URL, problem_slug, global_id));
         Ok(global_id)
     }
 
@@ -290,6 +287,7 @@ impl CodeRunClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", pretty);
+                crate::events::status(color, &pretty);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(pretty);
             }
@@ -301,6 +299,7 @@ impl CodeRunClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
+            crate::events::status(Color::Yellow, &progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

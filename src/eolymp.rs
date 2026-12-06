@@ -268,6 +268,7 @@ impl EolympClient {
                     // Print header line in red
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", display);
+                    crate::events::status(color, &display);
                     let _ = execute!(stdout, ResetColor);
                     // Print per-group lines with individual colors
                     for group in &named_groups {
@@ -346,6 +347,7 @@ impl EolympClient {
 
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
+                crate::events::status(color, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(verdict.to_string());
             } else {
@@ -387,6 +389,7 @@ impl EolympClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
+                crate::events::status(Color::Yellow, &progress);
                 let _ = execute!(stdout, ResetColor);
                 last_len = progress.len();
             }

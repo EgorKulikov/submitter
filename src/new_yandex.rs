@@ -145,10 +145,7 @@ impl NewYandexClient {
             .and_then(|v| v.as_str())
             .ok_or_else(|| format!("No uuid in submit response: {}", body))?
             .to_string();
-        println!(
-            "Submission url: {}/contests/{}/submissions/{}",
-            BASE_URL, contest_id, uuid
-        );
+        crate::events::submitted(&format!("{}/contests/{}/submissions/{}", BASE_URL, contest_id, uuid));
         Ok(uuid)
     }
 
@@ -198,6 +195,7 @@ impl NewYandexClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", pretty);
+                crate::events::status(color, &pretty);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(pretty);
             }
@@ -211,6 +209,7 @@ impl NewYandexClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress_str);
+            crate::events::status(Color::Yellow, &progress_str);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress_str.len();

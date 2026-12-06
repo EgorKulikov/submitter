@@ -160,7 +160,7 @@ impl DojClient {
             ));
         }
         let id = parse_submit_response(&text)?;
-        println!("Submission url: {}/{}/submissions/{}", BASE_URL, form.locale, id);
+        crate::events::submitted(&format!("{}/{}/submissions/{}", BASE_URL, form.locale, id));
         Ok((id, form.locale))
     }
 
@@ -205,6 +205,7 @@ impl DojClient {
                 State::Rejected => Color::Red,
             };
             let _ = execute!(stdout, SetForegroundColor(color));
+            crate::events::status(color, &display);
             if state == State::Pending {
                 print!("{}", display);
                 let _ = execute!(stdout, ResetColor);
@@ -223,6 +224,7 @@ impl DojClient {
                     let color = if *accepted { Color::Green } else { Color::Red };
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", line);
+                    crate::events::status(color, &line);
                     let _ = execute!(stdout, ResetColor);
                 }
                 return Ok(lines.into_iter().next().map(|l| l.0).unwrap_or(display));

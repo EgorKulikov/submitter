@@ -177,7 +177,7 @@ impl SamcodingClient {
             Some(contest) => format!("/contests/{}/submissions/{}/result", contest, id),
             None => format!("/submissions/results/{}", id),
         };
-        println!("Submission url: {}{}", BASE_URL, self.result_path);
+        crate::events::submitted(&format!("{}{}", BASE_URL, self.result_path));
         Ok(id)
     }
 
@@ -209,6 +209,7 @@ impl SamcodingClient {
                 State::Rejected => Color::Red,
             };
             let _ = execute!(stdout, SetForegroundColor(color));
+            crate::events::status(color, &display);
             if state == State::Pending {
                 print!("{}", display);
                 let _ = execute!(stdout, ResetColor);

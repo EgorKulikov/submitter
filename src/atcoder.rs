@@ -179,10 +179,7 @@ impl AtcoderClient {
                     } else {
                         // New submission found
                         tracking_id = Some(sub_id.clone());
-                        println!(
-                            "Submission url: https://atcoder.jp/contests/{}/submissions/{}",
-                            contest_id, sub_id
-                        );
+                        crate::events::submitted(&format!("https://atcoder.jp/contests/{}/submissions/{}", contest_id, sub_id));
                         on_submission_found();
                     }
 
@@ -217,6 +214,7 @@ impl AtcoderClient {
                         };
                         let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                         print!("{}", progress);
+                        crate::events::status(Color::Yellow, &progress);
                         let _ = execute!(stdout, ResetColor);
                         last_len = progress.len();
                     } else {
@@ -235,6 +233,7 @@ impl AtcoderClient {
                         }
                         let _ = execute!(stdout, SetForegroundColor(color));
                         println!("{}", display);
+                        crate::events::status(color, &display);
                         let _ = execute!(stdout, ResetColor);
                         return Ok(());
                     }

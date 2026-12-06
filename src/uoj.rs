@@ -222,7 +222,7 @@ impl UojClient {
         let id = submission_id.ok_or(
             "Submitted but could not find submission ID to track verdict".to_string(),
         )?;
-        println!("Submission url: {}/submission/{}", self.http.base_url(), id);
+        crate::events::submitted(&format!("{}/submission/{}", self.http.base_url(), id));
         self.poll_verdict(&id)
     }
 
@@ -294,11 +294,13 @@ impl UojClient {
                     };
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", final_verdict);
+                    crate::events::status(color, &final_verdict);
                     let _ = execute!(stdout, ResetColor);
                     return Ok(final_verdict);
                 } else {
                     let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                     print!("{}", verdict);
+                    crate::events::status(Color::Yellow, &verdict);
                     let _ = execute!(stdout, ResetColor);
                     last_len = verdict.len();
                 }

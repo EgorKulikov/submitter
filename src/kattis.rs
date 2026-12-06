@@ -196,6 +196,7 @@ impl KattisClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
+                crate::events::status(Color::Yellow, &progress);
                 let _ = execute!(stdout, ResetColor);
                 last_len = progress.len();
                 thread::sleep(Duration::from_millis(500));
@@ -232,6 +233,7 @@ impl KattisClient {
                     // Print header line
                     let _ = execute!(stdout, SetForegroundColor(Color::Red));
                     println!("{}", display);
+                    crate::events::status(Color::Red, &display);
                     let _ = execute!(stdout, ResetColor);
                     // Print per-group lines with individual colors
                     for g in &groups {
@@ -265,13 +267,11 @@ impl KattisClient {
                         };
                         let _ = execute!(stdout, SetForegroundColor(line_color));
                         println!("{}", line);
+                        crate::events::status(line_color, &line);
                         let _ = execute!(stdout, ResetColor);
                     }
                     // Skip the single println below
-                    println!(
-                        "Submission url: https://{}/submissions/{}",
-                        self.hostname, submission_id
-                    );
+                    crate::events::submitted(&format!("https://{}/submissions/{}", self.hostname, submission_id));
                     return Ok(verdict_name.to_string());
                 } else {
                     // Single group or no group info — use the JSON test results
@@ -296,12 +296,10 @@ impl KattisClient {
             };
             let _ = execute!(stdout, SetForegroundColor(color));
             println!("{}", display);
+            crate::events::status(color, &display);
             let _ = execute!(stdout, ResetColor);
 
-            println!(
-                "Submission url: https://{}/submissions/{}",
-                self.hostname, submission_id
-            );
+            crate::events::submitted(&format!("https://{}/submissions/{}", self.hostname, submission_id));
 
             return Ok(verdict_name.to_string());
         }

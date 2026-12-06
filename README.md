@@ -64,6 +64,20 @@ Accepted short names: `ac`, `atcoder`, `cf`, `codeforces`, `cc`, `codechef`, `uc
 `samcoding`, `sam`. Full URLs
 also work.
 
+### Driving submitter from another tool
+
+Set the `SUBMITTER_EVENTS` environment variable and each step is also reported on standard error as a line
+`##submitter <json>`, with the ordinary output unchanged:
+
+```
+##submitter {"event":"submitted","url":"https://codeforces.com/contest/1/submission/2"}
+##submitter {"event":"progress","text":"Running on test 5"}
+##submitter {"event":"verdict","outcome":"rejected","text":"Wrong Answer on test 7"}
+```
+
+`outcome` is `accepted`, `partial` or `rejected`. There is at most one `verdict` event; if submitter exits
+without one, the submission failed or its verdict could not be read (the exit status is then non-zero).
+
 ## Supported sites
 
 | Site                                                    | Submit                                        | Verdict      | Auth                            |

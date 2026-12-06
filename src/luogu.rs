@@ -314,7 +314,7 @@ impl LuoguClient {
                     continue;
                 } else {
                     tracking_id = Some(id);
-                    println!("Submission url: https://www.luogu.com.cn/record/{}", id);
+                    crate::events::submitted(&format!("https://www.luogu.com.cn/record/{}", id));
                     on_submission_found();
                 }
 
@@ -322,6 +322,7 @@ impl LuoguClient {
                     let progress = progress_label(status);
                     let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                     print!("{}", progress);
+                    crate::events::status(Color::Yellow, &progress);
                     let _ = execute!(stdout, ResetColor);
                     let _ = std::io::Write::flush(&mut std::io::stdout());
                     last_len = progress.len();
@@ -361,6 +362,7 @@ impl LuoguClient {
                 let progress = progress_label(status);
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
+                crate::events::status(Color::Yellow, &progress);
                 let _ = execute!(stdout, ResetColor);
                 let _ = std::io::Write::flush(&mut std::io::stdout());
                 last_len = progress.len();
@@ -389,6 +391,7 @@ impl LuoguClient {
         }
         let _ = execute!(stdout, SetForegroundColor(color));
         println!("{}", display);
+        crate::events::status(color, &display);
         let _ = execute!(stdout, ResetColor);
 
         // Nothing more to say on Accepted, or when there's no detail at all.
@@ -431,6 +434,7 @@ impl LuoguClient {
             };
             let _ = execute!(stdout, SetForegroundColor(s_color));
             println!("{}", line);
+            crate::events::status(s_color, &line);
             let _ = execute!(stdout, ResetColor);
 
             if s_accepted {
@@ -678,7 +682,7 @@ pub fn submit(url: String, language: String, source: String) {
     println!("Submitting...");
     match client.try_direct_submit(&pid, contest_id.as_deref(), &language, &source) {
         Ok(rid) => {
-            println!("Submission url: https://www.luogu.com.cn/record/{}", rid);
+            crate::events::submitted(&format!("https://www.luogu.com.cn/record/{}", rid));
             if let Err(e) = client.poll_by_rid(rid) {
                 eprintln!("Verdict polling failed: {}", e);
                 std::process::exit(1);

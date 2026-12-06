@@ -141,7 +141,7 @@ impl KepClient {
         let id = target
             .extract_id(&json)
             .ok_or_else(|| format!("No submission id in response: {}", text))?;
-        println!("Submission url: {}{}", BASE_URL, target.web_path());
+        crate::events::submitted(&format!("{}{}", BASE_URL, target.web_path()));
         Ok(id)
     }
 
@@ -166,6 +166,7 @@ impl KepClient {
                     let progress = "Queued";
                     let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                     print!("{}", progress);
+                    crate::events::status(Color::Yellow, &progress);
                     let _ = execute!(stdout, ResetColor);
                     let _ = std::io::Write::flush(&mut std::io::stdout());
                     last_len = progress.len();
@@ -195,6 +196,7 @@ impl KepClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
+                crate::events::status(color, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(display);
             }
@@ -206,6 +208,7 @@ impl KepClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
+            crate::events::status(Color::Yellow, &progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

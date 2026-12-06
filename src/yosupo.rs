@@ -338,7 +338,7 @@ impl YosupoClient {
             .get("id")
             .and_then(|v| v.as_i64())
             .ok_or_else(|| format!("No id in submit response: {}", resp_body))?;
-        println!("Submission url: {}/submission/{}", SITE_ORIGIN, id);
+        crate::events::submitted(&format!("{}/submission/{}", SITE_ORIGIN, id));
         Ok(id)
     }
 
@@ -393,6 +393,7 @@ impl YosupoClient {
                 }
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
+                crate::events::status(color, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(display);
             }
@@ -404,6 +405,7 @@ impl YosupoClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
+            crate::events::status(Color::Yellow, &progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

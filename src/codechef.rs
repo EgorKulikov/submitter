@@ -171,6 +171,7 @@ impl CodechefClient {
         let mut stdout = std::io::stdout();
         let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
         print!("Judging");
+        crate::events::status(Color::Yellow, "Judging");
         let _ = execute!(stdout, ResetColor);
         let last_len = 7; // "Judging"
 
@@ -203,6 +204,7 @@ impl CodechefClient {
 
             let _ = execute!(stdout, SetForegroundColor(color));
             println!("{}", verdict_text);
+            crate::events::status(color, &verdict_text);
             let _ = execute!(stdout, ResetColor);
 
             if result_code != "compile" {
@@ -319,6 +321,7 @@ impl CodechefClient {
 
                         let _ = execute!(stdout, SetForegroundColor(color));
                         println!("{}", line);
+                        crate::events::status(color, &line);
                         let _ = execute!(stdout, ResetColor);
                     }
                 } else if !accepted {
@@ -491,10 +494,7 @@ pub fn submit(url: String, language: String, source: String) {
                 std::process::exit(1);
             }
         };
-    println!(
-        "Submission url: https://www.codechef.com/viewsolution/{}",
-        solution_id
-    );
+    crate::events::submitted(&format!("https://www.codechef.com/viewsolution/{}", solution_id));
 
     if let Err(e) = client.poll_verdict(&solution_id) {
         eprintln!("Verdict polling failed: {}", e);

@@ -189,10 +189,7 @@ impl RepoviveClient {
             .and_then(|v| v.as_str())
             .ok_or_else(|| format!("No submission id in response: {}", text))?
             .to_string();
-        println!(
-            "Submission url: {}/contests/{}/problems/{}/results",
-            BASE_URL, contest_num, problem_letter
-        );
+        crate::events::submitted(&format!("{}/contests/{}/problems/{}/results", BASE_URL, contest_num, problem_letter));
         Ok((id, slug))
     }
 
@@ -226,6 +223,7 @@ impl RepoviveClient {
                 let color = if is_ok { Color::Green } else { Color::Red };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
+                crate::events::status(color, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(display);
             }
@@ -237,6 +235,7 @@ impl RepoviveClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
+            crate::events::status(Color::Yellow, &progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

@@ -147,7 +147,7 @@ impl Submission {
         } else {
             format!("https://codeforces.com/problemset/submission/{}", self.id)
         };
-        println!("Submission url: {}", url);
+        crate::events::submitted(&url.to_string());
     }
 
     pub fn is_final_result(&self) -> bool {
@@ -380,6 +380,7 @@ pub fn submit(task_url: String, language: String, source: String) {
                 let (color, outcome) = submission.result();
                 let _ = execute!(stdout, SetForegroundColor(color));
                 print!("{}", outcome);
+                crate::events::status(color, &outcome);
                 let _ = execute!(stdout, ResetColor);
                 if submission.is_final_result() {
                     println!();
@@ -397,6 +398,7 @@ pub fn submit(task_url: String, language: String, source: String) {
                 let (color, outcome) = submission.result();
                 let _ = execute!(stdout, SetForegroundColor(color));
                 print!("{}", outcome);
+                crate::events::status(color, &outcome);
                 let _ = execute!(stdout, ResetColor);
                 if submission.is_final_result() {
                     println!();

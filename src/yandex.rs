@@ -319,6 +319,7 @@ impl YandexClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
+                crate::events::status(Color::Yellow, &progress);
                 let _ = execute!(stdout, ResetColor);
                 last_len = progress.len();
                 thread::sleep(Duration::from_secs(2));
@@ -352,6 +353,7 @@ impl YandexClient {
 
             let _ = execute!(stdout, SetForegroundColor(color));
             println!("{}", display);
+            crate::events::status(color, &display);
             let _ = execute!(stdout, ResetColor);
             return Ok(verdict.to_string());
         }
@@ -429,10 +431,7 @@ pub fn submit(url: String, language: String, source: String) {
     println!("Submitting");
     let run_id = match client.submit(&contest_id, &problem, &compiler_id, &source) {
         Ok(id) => {
-            println!(
-                "Submission url: https://contest.yandex.com/contest/{}/run-report/{}/",
-                contest_id, id
-            );
+            crate::events::submitted(&format!("https://contest.yandex.com/contest/{}/run-report/{}/", contest_id, id));
             id
         }
         Err(e) => {

@@ -266,7 +266,7 @@ impl TophClient {
             .ok_or_else(|| format!("No submission ID in response: {}", body))?;
 
         if let Some(pid) = &pretty_id {
-            println!("Submission url: https://toph.co/s/{}", pid);
+            crate::events::submitted(&format!("https://toph.co/s/{}", pid));
             self.last_pretty_id = Some(pid.clone());
         }
 
@@ -333,6 +333,7 @@ impl TophClient {
                 }
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
+                crate::events::status(color, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(verdict.to_string());
             }
@@ -359,6 +360,7 @@ impl TophClient {
 
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
+            crate::events::status(Color::Yellow, &progress);
             let _ = execute!(stdout, ResetColor);
             last_len = progress.len();
             thread::sleep(Duration::from_secs(2));
