@@ -227,9 +227,17 @@ impl DojClient {
                     .and_then(|v| v.as_f64())
                     .is_some_and(|score| score > 0.0);
                 let headline = lines.first().map(|l| l.0.as_str()).unwrap_or(&display);
-                crate::events::verdict(crate::events::Outcome::of(false, has_points), headline);
-                for (line, accepted) in &lines {
-                    let color = if *accepted { Color::Green } else { Color::Red };
+                let outcome = crate::events::Outcome::of(false, has_points);
+                crate::events::verdict(outcome, headline);
+                for (i, (line, accepted)) in lines.iter().enumerate() {
+                    // The first line is the verdict itself, the rest are subtasks.
+                    let color = if i == 0 {
+                        outcome.color()
+                    } else if *accepted {
+                        Color::Green
+                    } else {
+                        Color::Red
+                    };
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", line);
                     let _ = execute!(stdout, ResetColor);

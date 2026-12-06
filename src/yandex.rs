@@ -331,11 +331,12 @@ impl YandexClient {
                 || verdict == "CompilationError"
                 || verdict == "COMPILATION_ERROR";
 
-            let color = if is_accepted {
-                Color::Green
-            } else {
-                Color::Red
-            };
+            let has_points = result
+                .get("score")
+                .and_then(|v| v.as_f64())
+                .is_some_and(|score| score > 0.0);
+            let outcome = crate::events::Outcome::of(is_accepted, has_points);
+            let color = outcome.color();
 
             // Convert CamelCase verdict to readable form
             let text = camel_to_words(verdict);
@@ -353,11 +354,7 @@ impl YandexClient {
 
             let _ = execute!(stdout, SetForegroundColor(color));
             println!("{}", display);
-            let has_points = result
-                .get("score")
-                .and_then(|v| v.as_f64())
-                .is_some_and(|score| score > 0.0);
-            crate::events::verdict(crate::events::Outcome::of(is_accepted, has_points), &display);
+            crate::events::verdict(outcome, &display);
             let _ = execute!(stdout, ResetColor);
             return Ok(verdict.to_string());
         }

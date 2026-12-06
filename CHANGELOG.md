@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported as `##submitter <json>` lines on standard error, for tools that
   drive submitter. The ordinary output is unchanged.
 
+### Changed
+- Verdict colours are the same on every judge: green for accepted, dark
+  yellow for a partial score, red for rejected. Partial scores used to be
+  red on most judges.
+- Eolymp: a submission accepted with less than the full score is shown
+  as `Partial (score/max)` with the per-group breakdown, like a rejected
+  one, instead of a bare `Accepted (score/max)`.
+
 ## [1.2] - 2026-12-03
 
 ### Added

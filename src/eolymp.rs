@@ -229,23 +229,22 @@ impl EolympClient {
                 let score = result.get("score").and_then(|v| v.as_f64());
                 let cost = result.get("cost").and_then(|v| v.as_f64());
 
-                let (color, text) = match verdict {
-                    "ACCEPTED" => (Color::Green, "Accepted".to_string()),
-                    "WRONG_ANSWER" => (Color::Red, "Wrong Answer".to_string()),
-                    "TIME_LIMIT_EXCEEDED" => (Color::Red, "Time Limit Exceeded".to_string()),
-                    "CPU_EXHAUSTED" => (Color::Red, "CPU Exhausted".to_string()),
-                    "MEMORY_OVERFLOW" => (Color::Red, "Memory Limit Exceeded".to_string()),
-                    "RUNTIME_ERROR" => (Color::Red, "Runtime Error".to_string()),
+                let text = match verdict {
+                    "ACCEPTED" => "Accepted".to_string(),
+                    "WRONG_ANSWER" => "Wrong Answer".to_string(),
+                    "TIME_LIMIT_EXCEEDED" => "Time Limit Exceeded".to_string(),
+                    "CPU_EXHAUSTED" => "CPU Exhausted".to_string(),
+                    "MEMORY_OVERFLOW" => "Memory Limit Exceeded".to_string(),
+                    "RUNTIME_ERROR" => "Runtime Error".to_string(),
                     _ => {
                         if status_num == 5 || status_num == 6 {
-                            (Color::Red, format!("Error ({})", verdict))
+                            format!("Error ({})", verdict)
                         } else {
-                            (Color::Yellow, verdict.to_string())
+                            verdict.to_string()
                         }
                     }
                 };
 
-                let mut display = text;
                 // Judging is over here, whatever the verdict is called. Full marks are what
                 // "accepted" means to a tool; some points are a partial result.
                 let full_score = match (score, cost) {
@@ -256,6 +255,15 @@ impl EolympClient {
                     verdict == "ACCEPTED" && full_score,
                     score.is_some_and(|s| s > 0.0),
                 );
+                let full = outcome == crate::events::Outcome::Accepted;
+                let color = outcome.color();
+                // An accepted verdict with less than the full score means some
+                // groups failed; it gets the breakdown of a rejected one.
+                let mut display = if verdict == "ACCEPTED" && !full {
+                    "Partial".to_string()
+                } else {
+                    text
+                };
 
                 let groups = result
                     .get("groups")
@@ -269,13 +277,13 @@ impl EolympClient {
                     .collect();
 
                 if let (Some(s), Some(c)) = (score, cost) {
-                    if c > 0.0 && (verdict != "ACCEPTED" || named_groups.len() > 1) {
+                    if c > 0.0 && (!full || named_groups.len() > 1) {
                         display.push_str(&format!(" ({}/{})", s, c));
                     }
                 }
 
-                if verdict != "ACCEPTED" && named_groups.len() > 1 {
-                    // Print header line in red
+                if !full && named_groups.len() > 1 {
+                    // Print header line
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", display);
                     crate::events::verdict(outcome, &display);
@@ -339,7 +347,7 @@ impl EolympClient {
                         }
                     }
                     return Ok(verdict.to_string());
-                } else if verdict != "ACCEPTED" && named_groups.len() == 1 {
+                } else if !full && named_groups.len() == 1 {
                     // Single group — find first failing test
                     let group = &named_groups[0];
                     if let Some(runs) = group.get("runs").and_then(|v| v.as_array()) {

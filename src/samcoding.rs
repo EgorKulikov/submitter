@@ -203,10 +203,15 @@ impl SamcodingClient {
             let entry = self.status(id)?;
             clear(last_len);
             let (display, state) = describe(&entry);
-            let color = match state {
-                State::Pending => Color::Yellow,
-                State::Accepted => Color::Green,
-                State::Rejected => Color::Red,
+            let has_points = entry
+                .get("score")
+                .and_then(|v| v.as_f64())
+                .is_some_and(|score| score > 0.0);
+            let outcome = crate::events::Outcome::of(state == State::Accepted, has_points);
+            let color = if state == State::Pending {
+                Color::Yellow
+            } else {
+                outcome.color()
             };
             let _ = execute!(stdout, SetForegroundColor(color));
             if state == State::Pending {
@@ -219,11 +224,7 @@ impl SamcodingClient {
                 continue;
             }
             println!("{}", display);
-            let has_points = entry
-                .get("score")
-                .and_then(|v| v.as_f64())
-                .is_some_and(|score| score > 0.0);
-            crate::events::verdict(crate::events::Outcome::of(state == State::Accepted, has_points), &display);
+            crate::events::verdict(outcome, &display);
             let _ = execute!(stdout, ResetColor);
             if display.to_lowercase().starts_with("compilation error") {
                 // The result page is only shown to the submission's owner.

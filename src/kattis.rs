@@ -234,11 +234,12 @@ impl KattisClient {
                         display.push_str(&format!(" ({}/{})", total_score, total_max));
                     }
                     // Print header line
-                    let _ = execute!(stdout, SetForegroundColor(Color::Red));
-                    println!("{}", display);
                     let has_points = has_scores
                         && groups.iter().filter_map(|g| g.score).sum::<usize>() > 0;
-                    crate::events::verdict(crate::events::Outcome::of(false, has_points), &display);
+                    let outcome = crate::events::Outcome::of(false, has_points);
+                    let _ = execute!(stdout, SetForegroundColor(outcome.color()));
+                    println!("{}", display);
+                    crate::events::verdict(outcome, &display);
                     let _ = execute!(stdout, ResetColor);
                     // Print per-group lines with individual colors
                     for g in &groups {

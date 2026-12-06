@@ -284,23 +284,19 @@ impl UojClient {
 
                 if judged {
                     let final_verdict = self.fetch_submission_verdict(submission_id)?;
-                    let color = if final_verdict.starts_with("100")
+                    let is_accepted = final_verdict.starts_with("100")
                         || final_verdict.starts_with("AC")
-                        || final_verdict.contains("Accepted")
-                    {
-                        Color::Green
-                    } else {
-                        Color::Red
-                    };
-                    let _ = execute!(stdout, SetForegroundColor(color));
-                    println!("{}", final_verdict);
+                        || final_verdict.contains("Accepted");
                     // a bare score is how a partially solved problem shows up
                     let has_points = final_verdict
                         .split_whitespace()
                         .next()
                         .and_then(|token| token.parse::<f64>().ok())
                         .is_some_and(|points| points > 0.0);
-                    crate::events::verdict(crate::events::Outcome::of(color == Color::Green, has_points), &final_verdict);
+                    let outcome = crate::events::Outcome::of(is_accepted, has_points);
+                    let _ = execute!(stdout, SetForegroundColor(outcome.color()));
+                    println!("{}", final_verdict);
+                    crate::events::verdict(outcome, &final_verdict);
                     let _ = execute!(stdout, ResetColor);
                     return Ok(final_verdict);
                 } else {

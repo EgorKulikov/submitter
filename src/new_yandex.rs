@@ -188,18 +188,14 @@ impl NewYandexClient {
                         pretty.push_str(&format!(" ({}pts)", score));
                     }
                 }
-                let color = if verdict.eq_ignore_ascii_case("OK") {
-                    Color::Green
-                } else {
-                    Color::Red
-                };
-                let _ = execute!(stdout, SetForegroundColor(color));
-                println!("{}", pretty);
                 let has_points = report
                     .get("score")
                     .and_then(|v| v.as_i64())
                     .is_some_and(|score| score > 0);
-                crate::events::verdict(crate::events::Outcome::of(verdict.eq_ignore_ascii_case("OK"), has_points), &pretty);
+                let outcome = crate::events::Outcome::of(verdict.eq_ignore_ascii_case("OK"), has_points);
+                let _ = execute!(stdout, SetForegroundColor(outcome.color()));
+                println!("{}", pretty);
+                crate::events::verdict(outcome, &pretty);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(pretty);
             }

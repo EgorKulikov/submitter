@@ -382,7 +382,8 @@ impl LuoguClient {
     ) {
         let mut stdout = std::io::stdout();
         let is_accepted = status == 12;
-        let color = if is_accepted { Color::Green } else { Color::Red };
+        let outcome = crate::events::Outcome::of(is_accepted, score > 0);
+        let color = outcome.color();
 
         // Top-level verdict line.
         let mut display = status_name(status).to_string();
@@ -391,7 +392,7 @@ impl LuoguClient {
         }
         let _ = execute!(stdout, SetForegroundColor(color));
         println!("{}", display);
-        crate::events::verdict(crate::events::Outcome::of(is_accepted, score > 0), &display);
+        crate::events::verdict(outcome, &display);
         let _ = execute!(stdout, ResetColor);
 
         // Nothing more to say on Accepted, or when there's no detail at all.

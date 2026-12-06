@@ -48,6 +48,16 @@ impl Outcome {
         }
     }
 
+    /// The colour a verdict with this outcome is printed in, the same on every judge.
+    pub fn color(self) -> crossterm::style::Color {
+        use crossterm::style::Color;
+        match self {
+            Outcome::Accepted => Color::Green,
+            Outcome::Partial => Color::DarkYellow,
+            Outcome::Rejected => Color::Red,
+        }
+    }
+
     fn name(self) -> &'static str {
         match self {
             Outcome::Accepted => "accepted",

@@ -220,11 +220,8 @@ impl AtcoderClient {
                     } else {
                         // Final verdict
                         let is_accepted = label == "success";
-                        let color = if is_accepted {
-                            Color::Green
-                        } else {
-                            Color::Red
-                        };
+                        let outcome = crate::events::Outcome::of(is_accepted, !score.is_empty() && score != "0");
+                        let color = outcome.color();
                         let mut display = verdict.clone();
                         if is_accepted && !score.is_empty() {
                             display.push_str(&format!(" ({})", group_digits(&score)));
@@ -233,7 +230,7 @@ impl AtcoderClient {
                         }
                         let _ = execute!(stdout, SetForegroundColor(color));
                         println!("{}", display);
-                        crate::events::verdict(crate::events::Outcome::of(is_accepted, !score.is_empty() && score != "0"), &display);
+                        crate::events::verdict(outcome, &display);
                         let _ = execute!(stdout, ResetColor);
                         return Ok(());
                     }
