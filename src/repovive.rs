@@ -223,7 +223,7 @@ impl RepoviveClient {
                 let color = if is_ok { Color::Green } else { Color::Red };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
-                crate::events::status(color, &display);
+                crate::events::verdict(crate::events::Outcome::of(is_ok, false), &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(display);
             }
@@ -235,7 +235,7 @@ impl RepoviveClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
-            crate::events::status(Color::Yellow, &progress);
+            crate::events::progress(&progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

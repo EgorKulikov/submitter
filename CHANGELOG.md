@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `SUBMITTER_EVENTS`: when the variable is set, the submission address, the
+  progress and the verdict (`accepted`, `partial` or `rejected`) are also
+  reported as `##submitter <json>` lines on standard error, for tools that
+  drive submitter. The ordinary output is unchanged.
+
 ## [1.2] - 2026-12-03
 
 ### Added

@@ -333,7 +333,7 @@ impl TophClient {
                 }
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
-                crate::events::status(color, &display);
+                crate::events::verdict(crate::events::Outcome::of(is_accepted, false), &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(verdict.to_string());
             }
@@ -360,7 +360,7 @@ impl TophClient {
 
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
-            crate::events::status(Color::Yellow, &progress);
+            crate::events::progress(&progress);
             let _ = execute!(stdout, ResetColor);
             last_len = progress.len();
             thread::sleep(Duration::from_secs(2));

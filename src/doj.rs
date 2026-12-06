@@ -205,26 +205,33 @@ impl DojClient {
                 State::Rejected => Color::Red,
             };
             let _ = execute!(stdout, SetForegroundColor(color));
-            crate::events::status(color, &display);
             if state == State::Pending {
                 print!("{}", display);
+                crate::events::progress(&display);
                 let _ = execute!(stdout, ResetColor);
                 let _ = std::io::Write::flush(&mut stdout);
                 last_len = display.len();
                 thread::sleep(Duration::from_secs(2));
             } else if state == State::Accepted {
                 println!("{}", display);
+                crate::events::verdict(crate::events::Outcome::Accepted, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(display);
             } else {
                 let _ = execute!(stdout, ResetColor);
                 let subtasks = self.subtasks(submission_id, submission);
                 let lines = breakdown(&display, &subtasks);
+                // Scoring is by subtask, so a rejected submission can still carry points.
+                let has_points = submission
+                    .get("score")
+                    .and_then(|v| v.as_f64())
+                    .is_some_and(|score| score > 0.0);
+                let headline = lines.first().map(|l| l.0.as_str()).unwrap_or(&display);
+                crate::events::verdict(crate::events::Outcome::of(false, has_points), headline);
                 for (line, accepted) in &lines {
                     let color = if *accepted { Color::Green } else { Color::Red };
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", line);
-                    crate::events::status(color, &line);
                     let _ = execute!(stdout, ResetColor);
                 }
                 return Ok(lines.into_iter().next().map(|l| l.0).unwrap_or(display));

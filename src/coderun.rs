@@ -287,7 +287,7 @@ impl CodeRunClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", pretty);
-                crate::events::status(color, &pretty);
+                crate::events::verdict(crate::events::Outcome::of(verdict.eq_ignore_ascii_case("Ok"), false), &pretty);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(pretty);
             }
@@ -299,7 +299,7 @@ impl CodeRunClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress);
-            crate::events::status(Color::Yellow, &progress);
+            crate::events::progress(&progress);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress.len();

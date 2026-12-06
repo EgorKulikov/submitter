@@ -9,17 +9,53 @@
 //! ##submitter {"event":"verdict","outcome":"rejected","text":"Wrong Answer on test 7"}
 //! ```
 //!
-//! `outcome` is `accepted`, `partial` or `rejected`. There is at most one `verdict` event and it
-//! is the last word on the submission; if submitter exits without one, the submission failed or
-//! its verdict could not be read, and the exit status and the ordinary output say why. The
-//! ordinary output on standard output is the same with and without the variable.
+//! `submitted` says the judge has the submission; it carries `url` where the judge has a page
+//! for a submission and `id` where it only has a number. `progress` repeats the status line
+//! while the submission is judged. `verdict` comes once, after every `submitted` and `progress`
+//! event, and is the last event: `outcome` is `accepted` (full marks), `partial` (some points)
+//! or `rejected`. If submitter exits without a `verdict`, the submission failed or its verdict
+//! could not be read, and the exit status is non-zero.
+//!
+//! The ordinary output on standard output is the same with and without the variable. Each judge
+//! module says what happened in so many words (`verdict(Outcome::..)`); nothing is inferred from
+//! how a line is displayed.
 
-use crossterm::style::Color;
 use serde_json::json;
 use std::io::Write;
 use std::sync::Mutex;
 
 const PREFIX: &str = "##submitter ";
+
+/// How a judged submission went.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// Full marks.
+    Accepted,
+    /// Not accepted, but it scored points.
+    Partial,
+    Rejected,
+}
+
+impl Outcome {
+    /// `has_points` only matters for a submission that is not accepted.
+    pub fn of(accepted: bool, has_points: bool) -> Self {
+        if accepted {
+            Outcome::Accepted
+        } else if has_points {
+            Outcome::Partial
+        } else {
+            Outcome::Rejected
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Outcome::Accepted => "accepted",
+            Outcome::Partial => "partial",
+            Outcome::Rejected => "rejected",
+        }
+    }
+}
 
 struct State {
     last_progress: String,
@@ -35,7 +71,10 @@ pub fn enabled() -> bool {
     std::env::var_os("SUBMITTER_EVENTS").is_some()
 }
 
-fn emit(value: serde_json::Value) {
+fn emit(value: Option<serde_json::Value>) {
+    let Some(value) = value else {
+        return;
+    };
     if !enabled() {
         return;
     }
@@ -46,54 +85,72 @@ fn emit(value: serde_json::Value) {
     let _ = stderr.flush();
 }
 
-/// The judge has the submission: prints its address and reports it.
+fn with_state<T>(action: impl FnOnce(&mut State) -> T) -> T {
+    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    action(&mut state)
+}
+
+/// The judge has the submission: prints the address of its page and reports it.
 pub fn submitted(url: &str) {
     println!("Submission url: {}", url);
-    emit(json!({"event": "submitted", "url": url}));
+    report_submitted(url);
 }
 
-/// Reports what is shown to the user in the colour it is shown in: yellow is a submission still
-/// being judged, the first line in another colour is the verdict (green accepted, dark yellow
-/// partial, anything else rejected), and what follows the verdict is its breakdown, which is not
-/// reported.
-pub fn status(color: Color, text: impl AsRef<str>) {
-    if !enabled() {
-        return;
-    }
-    let event = {
-        let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        next_event(&mut state, color, text.as_ref())
-    };
-    if let Some(event) = event {
-        emit(event);
-    }
+/// Reports the page of the submission without printing it, for judges whose module shows the
+/// address elsewhere in its output.
+pub fn report_submitted(url: &str) {
+    emit(with_state(|state| submitted_event(state, Some(url), None)));
 }
 
-fn next_event(state: &mut State, color: Color, text: &str) -> Option<serde_json::Value> {
-    let text = text.trim();
+/// The judge has the submission but no page to show for it.
+pub fn submitted_without_page(id: &str) {
+    emit(with_state(|state| submitted_event(state, None, Some(id))));
+}
+
+/// The status line of a submission that is still being judged.
+pub fn progress(text: impl AsRef<str>) {
+    emit(with_state(|state| progress_event(state, text.as_ref())));
+}
+
+/// The verdict. Only the first call counts.
+pub fn verdict(outcome: Outcome, text: impl AsRef<str>) {
+    emit(with_state(|state| verdict_event(state, outcome, text.as_ref())));
+}
+
+fn submitted_event(state: &mut State, url: Option<&str>, id: Option<&str>) -> Option<serde_json::Value> {
     if state.verdict_sent {
         return None;
     }
-    if color == Color::Yellow {
-        if state.last_progress == text {
-            return None;
-        }
-        state.last_progress = text.to_string();
-        return Some(json!({"event": "progress", "text": text}));
+    let mut event = json!({"event": "submitted"});
+    if let Some(url) = url {
+        event["url"] = json!(url);
+    }
+    if let Some(id) = id {
+        event["id"] = json!(id);
+    }
+    Some(event)
+}
+
+fn progress_event(state: &mut State, text: &str) -> Option<serde_json::Value> {
+    let text = text.trim();
+    if state.verdict_sent || state.last_progress == text {
+        return None;
+    }
+    state.last_progress = text.to_string();
+    Some(json!({"event": "progress", "text": text}))
+}
+
+fn verdict_event(state: &mut State, outcome: Outcome, text: &str) -> Option<serde_json::Value> {
+    if state.verdict_sent {
+        return None;
     }
     state.verdict_sent = true;
-    let outcome = match color {
-        Color::Green | Color::DarkGreen => "accepted",
-        Color::DarkYellow => "partial",
-        _ => "rejected",
-    };
-    Some(json!({"event": "verdict", "outcome": outcome, "text": text}))
+    Some(json!({"event": "verdict", "outcome": outcome.name(), "text": text.trim()}))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{next_event, State};
-    use crossterm::style::Color;
+    use super::*;
 
     fn state() -> State {
         State {
@@ -105,29 +162,37 @@ mod tests {
     #[test]
     fn progress_then_verdict_then_silence() {
         let mut state = state();
-        let first = next_event(&mut state, Color::Yellow, "Running on test 1").unwrap();
+        let submitted = submitted_event(&mut state, Some("https://judge/s/1"), None).unwrap();
+        assert_eq!(submitted["url"], "https://judge/s/1");
+        assert!(submitted.get("id").is_none());
+        let first = progress_event(&mut state, "Running on test 1").unwrap();
         assert_eq!(first["event"], "progress");
         assert_eq!(first["text"], "Running on test 1");
-        assert!(next_event(&mut state, Color::Yellow, "Running on test 1").is_none());
-        assert!(next_event(&mut state, Color::Yellow, "Running on test 2").is_some());
-        let verdict = next_event(&mut state, Color::Red, "Wrong Answer on test 2\n").unwrap();
+        assert!(progress_event(&mut state, "Running on test 1").is_none());
+        assert!(progress_event(&mut state, "Running on test 2").is_some());
+        let verdict = verdict_event(&mut state, Outcome::Rejected, "Wrong Answer on test 2\n").unwrap();
         assert_eq!(verdict["event"], "verdict");
         assert_eq!(verdict["outcome"], "rejected");
         assert_eq!(verdict["text"], "Wrong Answer on test 2");
-        // the per-group breakdown printed after the verdict
-        assert!(next_event(&mut state, Color::Green, "  Group 1: Accepted").is_none());
-        assert!(next_event(&mut state, Color::Yellow, "Testing").is_none());
+        // the verdict is the last event, whatever the module does afterwards
+        assert!(verdict_event(&mut state, Outcome::Accepted, "Accepted").is_none());
+        assert!(progress_event(&mut state, "Testing").is_none());
+        assert!(submitted_event(&mut state, Some("https://judge/s/1"), None).is_none());
     }
 
     #[test]
-    fn outcomes_follow_colours() {
-        for (color, outcome) in [
-            (Color::Green, "accepted"),
-            (Color::DarkYellow, "partial"),
-            (Color::Red, "rejected"),
-        ] {
-            let verdict = next_event(&mut state(), color, "x").unwrap();
-            assert_eq!(verdict["outcome"], outcome);
-        }
+    fn submission_without_a_page() {
+        let event = submitted_event(&mut state(), None, Some("abc")).unwrap();
+        assert_eq!(event["id"], "abc");
+        assert!(event.get("url").is_none());
+    }
+
+    #[test]
+    fn outcomes() {
+        assert_eq!(Outcome::of(true, false), Outcome::Accepted);
+        assert_eq!(Outcome::of(true, true), Outcome::Accepted);
+        assert_eq!(Outcome::of(false, true), Outcome::Partial);
+        assert_eq!(Outcome::of(false, false), Outcome::Rejected);
+        assert_eq!(Outcome::Partial.name(), "partial");
     }
 }

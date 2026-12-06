@@ -195,7 +195,11 @@ impl NewYandexClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", pretty);
-                crate::events::status(color, &pretty);
+                let has_points = report
+                    .get("score")
+                    .and_then(|v| v.as_i64())
+                    .is_some_and(|score| score > 0);
+                crate::events::verdict(crate::events::Outcome::of(verdict.eq_ignore_ascii_case("OK"), has_points), &pretty);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(pretty);
             }
@@ -209,7 +213,7 @@ impl NewYandexClient {
             };
             let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
             print!("{}", progress_str);
-            crate::events::status(Color::Yellow, &progress_str);
+            crate::events::progress(&progress_str);
             let _ = execute!(stdout, ResetColor);
             let _ = std::io::Write::flush(&mut std::io::stdout());
             last_len = progress_str.len();

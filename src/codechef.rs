@@ -171,7 +171,7 @@ impl CodechefClient {
         let mut stdout = std::io::stdout();
         let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
         print!("Judging");
-        crate::events::status(Color::Yellow, "Judging");
+        crate::events::progress("Judging");
         let _ = execute!(stdout, ResetColor);
         let last_len = 7; // "Judging"
 
@@ -204,7 +204,12 @@ impl CodechefClient {
 
             let _ = execute!(stdout, SetForegroundColor(color));
             println!("{}", verdict_text);
-            crate::events::status(color, &verdict_text);
+            let outcome = match result_code {
+                "accepted" => crate::events::Outcome::Accepted,
+                "partial_accepted" => crate::events::Outcome::Partial,
+                _ => crate::events::Outcome::Rejected,
+            };
+            crate::events::verdict(outcome, verdict_text);
             let _ = execute!(stdout, ResetColor);
 
             if result_code != "compile" {
@@ -321,7 +326,6 @@ impl CodechefClient {
 
                         let _ = execute!(stdout, SetForegroundColor(color));
                         println!("{}", line);
-                        crate::events::status(color, &line);
                         let _ = execute!(stdout, ResetColor);
                     }
                 } else if !accepted {

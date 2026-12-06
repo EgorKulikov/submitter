@@ -322,7 +322,7 @@ impl LuoguClient {
                     let progress = progress_label(status);
                     let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                     print!("{}", progress);
-                    crate::events::status(Color::Yellow, &progress);
+                    crate::events::progress(&progress);
                     let _ = execute!(stdout, ResetColor);
                     let _ = std::io::Write::flush(&mut std::io::stdout());
                     last_len = progress.len();
@@ -362,7 +362,7 @@ impl LuoguClient {
                 let progress = progress_label(status);
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
-                crate::events::status(Color::Yellow, &progress);
+                crate::events::progress(&progress);
                 let _ = execute!(stdout, ResetColor);
                 let _ = std::io::Write::flush(&mut std::io::stdout());
                 last_len = progress.len();
@@ -391,7 +391,7 @@ impl LuoguClient {
         }
         let _ = execute!(stdout, SetForegroundColor(color));
         println!("{}", display);
-        crate::events::status(color, &display);
+        crate::events::verdict(crate::events::Outcome::of(is_accepted, score > 0), &display);
         let _ = execute!(stdout, ResetColor);
 
         // Nothing more to say on Accepted, or when there's no detail at all.
@@ -434,7 +434,6 @@ impl LuoguClient {
             };
             let _ = execute!(stdout, SetForegroundColor(s_color));
             println!("{}", line);
-            crate::events::status(s_color, &line);
             let _ = execute!(stdout, ResetColor);
 
             if s_accepted {

@@ -246,6 +246,16 @@ impl EolympClient {
                 };
 
                 let mut display = text;
+                // Judging is over here, whatever the verdict is called. Full marks are what
+                // "accepted" means to a tool; some points are a partial result.
+                let full_score = match (score, cost) {
+                    (Some(s), Some(c)) if c > 0.0 => s >= c,
+                    _ => true,
+                };
+                let outcome = crate::events::Outcome::of(
+                    verdict == "ACCEPTED" && full_score,
+                    score.is_some_and(|s| s > 0.0),
+                );
 
                 let groups = result
                     .get("groups")
@@ -268,7 +278,7 @@ impl EolympClient {
                     // Print header line in red
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", display);
-                    crate::events::status(color, &display);
+                    crate::events::verdict(outcome, &display);
                     let _ = execute!(stdout, ResetColor);
                     // Print per-group lines with individual colors
                     for group in &named_groups {
@@ -347,7 +357,7 @@ impl EolympClient {
 
                 let _ = execute!(stdout, SetForegroundColor(color));
                 println!("{}", display);
-                crate::events::status(color, &display);
+                crate::events::verdict(outcome, &display);
                 let _ = execute!(stdout, ResetColor);
                 return Ok(verdict.to_string());
             } else {
@@ -389,7 +399,7 @@ impl EolympClient {
                 };
                 let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                 print!("{}", progress);
-                crate::events::status(Color::Yellow, &progress);
+                crate::events::progress(&progress);
                 let _ = execute!(stdout, ResetColor);
                 last_len = progress.len();
             }
@@ -562,6 +572,7 @@ pub fn submit(url: String, language: String, source: String) {
                 }
             };
             println!("Submission ID: {}", submission_id);
+            crate::events::submitted_without_page(&submission_id);
 
             if let Err(e) = client.poll_verdict(&contest_url, &submission_id) {
                 eprintln!("Verdict polling failed: {}", e);
@@ -579,6 +590,7 @@ pub fn submit(url: String, language: String, source: String) {
                     }
                 };
             println!("Submission ID: {}", submission_id);
+            crate::events::submitted_without_page(&submission_id);
 
             if let Err(e) = client.poll_verdict(&space_url, &submission_id) {
                 eprintln!("Verdict polling failed: {}", e);

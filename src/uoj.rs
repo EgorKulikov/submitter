@@ -294,13 +294,19 @@ impl UojClient {
                     };
                     let _ = execute!(stdout, SetForegroundColor(color));
                     println!("{}", final_verdict);
-                    crate::events::status(color, &final_verdict);
+                    // a bare score is how a partially solved problem shows up
+                    let has_points = final_verdict
+                        .split_whitespace()
+                        .next()
+                        .and_then(|token| token.parse::<f64>().ok())
+                        .is_some_and(|points| points > 0.0);
+                    crate::events::verdict(crate::events::Outcome::of(color == Color::Green, has_points), &final_verdict);
                     let _ = execute!(stdout, ResetColor);
                     return Ok(final_verdict);
                 } else {
                     let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                     print!("{}", verdict);
-                    crate::events::status(Color::Yellow, &verdict);
+                    crate::events::progress(&verdict);
                     let _ = execute!(stdout, ResetColor);
                     last_len = verdict.len();
                 }

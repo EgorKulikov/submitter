@@ -209,9 +209,9 @@ impl SamcodingClient {
                 State::Rejected => Color::Red,
             };
             let _ = execute!(stdout, SetForegroundColor(color));
-            crate::events::status(color, &display);
             if state == State::Pending {
                 print!("{}", display);
+                crate::events::progress(&display);
                 let _ = execute!(stdout, ResetColor);
                 let _ = std::io::Write::flush(&mut stdout);
                 last_len = display.len();
@@ -219,6 +219,11 @@ impl SamcodingClient {
                 continue;
             }
             println!("{}", display);
+            let has_points = entry
+                .get("score")
+                .and_then(|v| v.as_f64())
+                .is_some_and(|score| score > 0.0);
+            crate::events::verdict(crate::events::Outcome::of(state == State::Accepted, has_points), &display);
             let _ = execute!(stdout, ResetColor);
             if display.to_lowercase().starts_with("compilation error") {
                 // The result page is only shown to the submission's owner.

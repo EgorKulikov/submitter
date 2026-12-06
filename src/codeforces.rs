@@ -150,6 +150,15 @@ impl Submission {
         crate::events::submitted(&url.to_string());
     }
 
+    /// How a final verdict is reported to tools, see `events`.
+    pub(crate) fn outcome(&self) -> crate::events::Outcome {
+        match self.verdict {
+            Some(Verdict::Accepted) => crate::events::Outcome::Accepted,
+            Some(Verdict::Partial) => crate::events::Outcome::Partial,
+            _ => crate::events::Outcome::Rejected,
+        }
+    }
+
     pub fn is_final_result(&self) -> bool {
         match self.verdict {
             None | Some(Verdict::Testing) => false,
@@ -380,7 +389,11 @@ pub fn submit(task_url: String, language: String, source: String) {
                 let (color, outcome) = submission.result();
                 let _ = execute!(stdout, SetForegroundColor(color));
                 print!("{}", outcome);
-                crate::events::status(color, &outcome);
+                if submission.is_final_result() {
+                    crate::events::verdict(submission.outcome(), &outcome);
+                } else {
+                    crate::events::progress(&outcome);
+                }
                 let _ = execute!(stdout, ResetColor);
                 if submission.is_final_result() {
                     println!();
@@ -398,7 +411,11 @@ pub fn submit(task_url: String, language: String, source: String) {
                 let (color, outcome) = submission.result();
                 let _ = execute!(stdout, SetForegroundColor(color));
                 print!("{}", outcome);
-                crate::events::status(color, &outcome);
+                if submission.is_final_result() {
+                    crate::events::verdict(submission.outcome(), &outcome);
+                } else {
+                    crate::events::progress(&outcome);
+                }
                 let _ = execute!(stdout, ResetColor);
                 if submission.is_final_result() {
                     println!();

@@ -214,7 +214,7 @@ impl AtcoderClient {
                         };
                         let _ = execute!(stdout, SetForegroundColor(Color::Yellow));
                         print!("{}", progress);
-                        crate::events::status(Color::Yellow, &progress);
+                        crate::events::progress(&progress);
                         let _ = execute!(stdout, ResetColor);
                         last_len = progress.len();
                     } else {
@@ -233,7 +233,7 @@ impl AtcoderClient {
                         }
                         let _ = execute!(stdout, SetForegroundColor(color));
                         println!("{}", display);
-                        crate::events::status(color, &display);
+                        crate::events::verdict(crate::events::Outcome::of(is_accepted, !score.is_empty() && score != "0"), &display);
                         let _ = execute!(stdout, ResetColor);
                         return Ok(());
                     }

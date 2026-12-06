@@ -75,8 +75,14 @@ Set the `SUBMITTER_EVENTS` environment variable and each step is also reported o
 ##submitter {"event":"verdict","outcome":"rejected","text":"Wrong Answer on test 7"}
 ```
 
-`outcome` is `accepted`, `partial` or `rejected`. There is at most one `verdict` event; if submitter exits
-without one, the submission failed or its verdict could not be read (the exit status is then non-zero).
+- `submitted`: the judge has the submission. It carries `url` where the judge has a page for a submission
+  and `id` where it only has a number (Eolymp).
+- `progress`: the status line while the submission is judged, sent when it changes.
+- `verdict`: sent once and last. `outcome` is `accepted` (full marks), `partial` (not accepted, but it scored
+  points) or `rejected`; `text` is the verdict line as printed.
+
+If submitter exits without a `verdict`, the submission failed or its verdict could not be read; the exit
+status is then non-zero.
 
 ## Supported sites
 
