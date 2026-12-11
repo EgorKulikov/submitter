@@ -187,17 +187,27 @@ fn save_data(data: &Data) {
     http.set_cookie("cf_api_secret", &data.api_secret);
 }
 
-fn get_data() -> Data {
-    let user: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces login"));
-    let api_key: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces api key"));
-    let api_secret: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces api secret"));
+fn get_data() -> Result<Data, String> {
+    use crate::prompt::question;
+    let user = question("codeforces", "login", "Enter your codeforces login").text()?;
+    let api_key = question("codeforces", "api_key", "Enter your codeforces api key")
+        .detail("Get an API key and secret at https://codeforces.com/settings/api")
+        .secret()?;
+    let api_secret = question("codeforces", "api_secret", "Enter your codeforces api secret").secret()?;
     let data = Data {
         user,
         api_key,
         api_secret,
     };
     save_data(&data);
-    data
+    Ok(data)
+}
+
+fn get_data_or_exit() -> Data {
+    get_data().unwrap_or_else(|e| {
+        eprintln!("Login failed: {}", e);
+        std::process::exit(1);
+    })
 }
 
 fn url(method: String, mut params: Vec<(String, String)>, data: &Data) -> String {
@@ -246,7 +256,7 @@ pub fn login() {
     if read_data().is_some() {
         println!("Already logged in");
     } else {
-        let _ = get_data();
+        let _ = get_data_or_exit();
         println!("Credentials saved");
     }
 }
@@ -255,7 +265,7 @@ pub fn submit(task_url: String, language: String, source: String) {
     let data = if let Some(data) = read_data() {
         data
     } else {
-        get_data()
+        get_data_or_exit()
     };
     let mut ctx: ClipboardContext = ClipboardProvider::new().unwrap();
     ctx.set_contents(source.clone()).unwrap();

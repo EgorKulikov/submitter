@@ -42,8 +42,8 @@ impl TophClient {
             }
         }
 
-        let login: String = crate::prompt::or_exit(crate::prompt::text("Enter your Toph login"));
-        let password: String = crate::prompt::or_exit(crate::prompt::secret("Enter your Toph password"));
+        let login: String = crate::prompt::question("toph", "login", "Enter your Toph login").text()?;
+        let password: String = crate::prompt::question("toph", "password", "Enter your Toph password").secret()?;
 
         let result = self.login_with_credentials(&login, &password);
         if result.is_ok() {

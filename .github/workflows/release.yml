@@ -7,6 +7,11 @@ on:
         description: 'Version (e.g. 0.2.0) — release will be tagged v<version>'
         required: true
         type: string
+      publish_extension:
+        description: 'Publish the browser extension to the stores under this version'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -159,6 +164,7 @@ jobs:
     name: Publish extension to the stores
     # After the GitHub release, so a store problem cannot hold it back.
     needs: release
+    if: ${{ inputs.publish_extension }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

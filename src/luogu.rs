@@ -79,9 +79,10 @@ impl LuoguClient {
             return Ok(());
         }
 
-        println!("Export your Luogu cookies using the EditThisCookie browser extension on a logged-in luogu.com.cn tab");
-        println!("Paste the JSON cookies array:");
-        let input = crate::prompt::pasted_json("luogu")?;
+        let input = crate::prompt::cookies(
+            "luogu",
+            "Export your Luogu cookies using the EditThisCookie browser extension on a logged-in luogu.com.cn tab",
+        )?;
 
         let cookies: Vec<serde_json::Value> = serde_json::from_str(input.trim())
             .map_err(|e| format!("Failed to parse cookies JSON: {}", e))?;

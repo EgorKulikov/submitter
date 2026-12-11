@@ -7,19 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3] - 2026-12-11
+
 ### Added
 - `SUBMITTER_EVENTS`: when the variable is set, the submission address, the
   progress and the verdict (`accepted`, `partial` or `rejected`) are also
   reported as `##submitter <json>` lines on standard error, for tools that
   drive submitter. The ordinary output is unchanged.
+- `SUBMITTER_EVENTS=ask`: the tool is also asked what the user would be asked
+  in a terminal (a login, a password, a key, cookies to paste), as an `ask`
+  event answered with a line of JSON on standard input, so that an editor can
+  show a dialog of its own; an `error` event says when an answer could not
+  be used. See "Answering questions" in the README.
 
 ### Changed
+- A question that cannot be asked (no terminal, and no tool that answers) is
+  an error that says to run `submitter login <site>`; it used to be a panic
+  ("not a terminal") on Codeforces, CodeChef, Kattis, Toph, UOJ and Eolymp.
+- API keys, secrets and tokens (Codeforces, Kattis, Eolymp) are no longer
+  shown while they are typed.
+- Windows: Backspace works in the questions whose answer is not shown
+  (passwords, keys, tokens).
+- Codeforces: the question for the API key says where to get one.
+- `submitter login yosupo` exits with a failure when the login fails.
 - Verdict colours are the same on every judge: green for accepted, dark
   yellow for a partial score, red for rejected. Partial scores used to be
   red on most judges.
 - Eolymp: a submission accepted with less than the full score is shown
   as `Partial (score/max)` with the per-group breakdown, like a rejected
   one, instead of a bare `Accepted (score/max)`.
+
+### Fixed
+- Pasted cookies: a bracket inside a cookie value no longer cuts the paste
+  short or keeps submitter waiting for more.
+- With `SUBMITTER_EVENTS` set and no terminal, a site that needs cookies
+  fails at once where it used to wait for a paste.
 
 ## [1.2] - 2026-12-03
 

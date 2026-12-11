@@ -121,11 +121,11 @@ impl YosupoClient {
             "Log in with judge.yosupo.jp username + password",
             "Submit anonymously (remembered for 7 days)",
         ];
-        let sel = crate::prompt::choice("judge.yosupo.jp — no fresh auth state", choices)?;
+        let sel = crate::prompt::question("yosupo", "auth", "How to submit to judge.yosupo.jp").choice(choices)?;
         match sel {
             0 => {
-                let username: String = crate::prompt::text("Username")?;
-                let password: String = crate::prompt::secret("Password")?;
+                let username: String = crate::prompt::question("yosupo", "login", "Enter your judge.yosupo.jp username").text()?;
+                let password: String = crate::prompt::question("yosupo", "password", "Enter your judge.yosupo.jp password").secret()?;
                 let id_token = self.sign_in_with_password(&username, &password)?;
                 // Clear any prior anonymous choice — the user just chose login.
                 self.http.set_cookie(K_ANONYMOUS_UNTIL, "0");
@@ -485,7 +485,10 @@ pub fn login() {
         Ok(AuthState::Anonymous) => {
             println!("judge.yosupo.jp: anonymous submissions selected");
         }
-        Err(e) => eprintln!("Login failed: {}", e),
+        Err(e) => {
+            eprintln!("Login failed: {}", e);
+            std::process::exit(1);
+        }
     }
 }
 

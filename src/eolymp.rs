@@ -31,10 +31,13 @@ impl EolympClient {
             }
         }
 
-        println!("Generate an API key at https://eolymp.com/developer");
-        println!("Required scopes: atlas:problem:read, atlas:submission:read,");
-        println!("  atlas:submission:write, judge:contest:read, judge:contest:participate");
-        let key: String = crate::prompt::or_exit(crate::prompt::text("Enter your eolymp API key"));
+        let key = crate::prompt::question("eolymp", "api_key", "Enter your eolymp API key")
+            .detail(
+                "Generate an API key at https://eolymp.com/developer\n\
+                 Required scopes: atlas:problem:read, atlas:submission:read,\n  \
+                 atlas:submission:write, judge:contest:read, judge:contest:participate",
+            )
+            .secret()?;
         let key = key.trim().to_string();
 
         self.login_with_key(&key)

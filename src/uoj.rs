@@ -13,6 +13,7 @@ type HmacMd5 = Hmac<Md5>;
 pub struct UojClient {
     http: HttpClient,
     site_name: String,
+    base_url: String,
 }
 
 impl UojClient {
@@ -24,6 +25,7 @@ impl UojClient {
         UojClient {
             http: HttpClient::new(base_url),
             site_name: site_name.to_string(),
+            base_url: base_url.to_string(),
         }
     }
 
@@ -127,9 +129,12 @@ impl UojClient {
             return Ok(());
         }
 
-        let login = crate::prompt::or_exit(crate::prompt::text(&format!("Enter your {} login", self.site_name)));
+        // The name `submitter login` takes.
+        let site = login_name(&self.base_url);
+        let login = crate::prompt::question(site, "login", &format!("Enter your {} login", self.site_name)).text()?;
         let password =
-            crate::prompt::or_exit(crate::prompt::secret(&format!("Enter your {} password", self.site_name)));
+            crate::prompt::question(site, "password", &format!("Enter your {} password", self.site_name))
+                .secret()?;
 
         self.login_with_credentials(&login, &password)
     }
@@ -306,6 +311,15 @@ impl UojClient {
     }
 }
 
+/// The name `submitter login` takes for the site at this address.
+fn login_name(base_url: &str) -> &'static str {
+    if base_url.contains("ucup.ac") {
+        "ucup"
+    } else {
+        "uoj"
+    }
+}
+
 fn find_submission_id_in_url(url: &str) -> Option<String> {
     if let Some(pos) = url.find("/submission/") {
         let after = &url[pos + 12..];
@@ -421,6 +435,12 @@ fn extract_verdict_from_html(html: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_names() {
+        assert_eq!(login_name("https://uoj.ac"), "uoj");
+        assert_eq!(login_name("https://contest.ucup.ac"), "ucup");
+    }
 
     fn card(class: &str, num: u32, score: i32, verdict: &str) -> String {
         format!(

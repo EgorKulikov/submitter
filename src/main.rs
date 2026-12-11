@@ -112,7 +112,7 @@ fn main() {
 
     if args.len() != 4 {
         println!("Usage: submitter <url> <language> <file>");
-        println!("       submitter login <url>");
+        println!("       submitter login <site>");
         std::process::exit(1);
     }
 

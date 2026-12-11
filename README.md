@@ -61,8 +61,7 @@ submitter login yandex
 
 Accepted short names: `ac`, `atcoder`, `cf`, `codeforces`, `cc`, `codechef`, `ucup`, `uoj`, `yandex`, `ya`,
 `toph`, `kattis`, `eolymp`, `eol`, `luogu`, `lg`, `coderun`, `cr`, `kep`, `kepuz`, `repovive`, `rv`, `doj`,
-`samcoding`, `sam`. Full URLs
-also work.
+`samcoding`, `sam`, `newyandex`, `ncy`, `yosupo`, `yj`. Full URLs also work.
 
 ### Driving submitter from another tool
 
@@ -81,8 +80,60 @@ Set the `SUBMITTER_EVENTS` environment variable and each step is also reported o
 - `verdict`: sent once and last. `outcome` is `accepted` (full marks), `partial` (not accepted, but it scored
   points) or `rejected`; `text` is the verdict line as printed.
 
-If submitter exits without a `verdict`, the submission failed or its verdict could not be read; the exit
-status is then non-zero.
+If a submission exits without a `verdict`, it failed or its verdict could not be read; the exit status is
+then non-zero. (`submitter login` reports no verdict: its exit status says whether it worked.)
+
+The value of the variable is a list of words separated by commas. Any value, an empty one too, turns the
+events on; the only word with a meaning is `ask` (below), and other words are ignored. A tool should ignore
+events and fields it does not know, and should not rely on the order of the keys in an event.
+
+#### Answering questions
+
+Submitter sometimes has to ask something: a login and a password on first use, cookies when a session has
+expired. Without `ask` in the variable it asks in a terminal only: with no terminal it fails and says to run
+`submitter login <site>`, and it reads nothing from a standard input that is not a terminal.
+
+A tool that can show a dialog of its own sets `SUBMITTER_EVENTS=ask`. Each question is then an `ask` event,
+and the answer is read from standard input:
+
+```
+##submitter {"event":"ask","field":"login","kind":"text","site":"codeforces","text":"Enter your codeforces login"}
+##submitter {"event":"ask","field":"auth","kind":"choice","options":["Log in with judge.yosupo.jp username + password","Submit anonymously (remembered for 7 days)"],"site":"yosupo","text":"How to submit to judge.yosupo.jp"}
+##submitter {"detail":"Export your AtCoder cookies using the EditThisCookie browser extension on a logged-in atcoder.jp tab","event":"ask","field":"cookies","kind":"paste","site":"atcoder","text":"Paste the JSON cookies array"}
+```
+
+- `kind` says what sort of answer is wanted (the table below); answer `null` to a kind you do not know.
+- `site` is the short name `submitter login` takes.
+- `field` says what is asked: `login`, `password`, `api_key`, `api_secret`, `token`, `cookies`, `auth`
+  (how to submit: logged in or not). More may be added.
+- `text` is the question. `detail`, where present, is what the user has to know to answer it, such as where
+  to get a key; it may take several lines, and it is also printed on standard output.
+- `options`, for a `choice`, are the labels of the options, in order.
+
+The answer is **one line holding one JSON value**, in UTF-8 and ended by a newline, written after the event
+is read:
+
+| `kind`   | Answer                                                              | Example                      |
+|----------|---------------------------------------------------------------------|------------------------------|
+| `text`   | a string                                                            | `"tourist"`                  |
+| `secret` | a string; do not show or log it                                     | `"hunter2"`                  |
+| `choice` | the number of the option, a whole number counted from 0             | `1`                          |
+| `paste`  | the array of cookies as the browser extension exports them (objects with `name` and `value`), as sensitive as a secret | `[{"name":"a","value":"b"}]` |
+
+- `null` says that the user gave no answer (dismissed the dialog); standard input closed where an answer is
+  expected says the same.
+- A string with nothing but spaces in it, or anything that is not such a value, is refused.
+- In both cases submitter sends an `error` event, says the same on standard error and exits with a failure;
+  a question is not asked twice. `reason` is `no_answer` or `bad_answer`, and `text` is for the user:
+
+  ```
+  ##submitter {"event":"error","reason":"no_answer","text":"No answer was given"}
+  ```
+
+  Any other failure (a wrong password, the network) has no event: it is the text on standard error and the
+  exit status.
+- Questions come one at a time, each after the answer to the previous one, so an answer needs no id.
+- With `ask`, standard input belongs to the answers: a tool that sets it must answer or close the input.
 
 ## Supported sites
 

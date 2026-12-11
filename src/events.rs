@@ -16,7 +16,12 @@
 //! or `rejected`. If submitter exits without a `verdict`, the submission failed or its verdict
 //! could not be read, and the exit status is non-zero.
 //!
-//! An `ask` event is a question to the user, answered on standard input: see [`crate::prompt`].
+//! The value of the variable is a list of words separated by commas; any value, an empty one
+//! too, turns the events on. With the word `ask` in it (`SUBMITTER_EVENTS=ask`) the tool is also
+//! asked what the user would be asked in a terminal (a login, a key): an `ask` event is such a
+//! question, answered on standard input, and an `error` event says that the answer could not be
+//! used. The module `prompt` has the details. Without `ask` a question is only ever asked in a
+//! terminal, and nothing is read from a standard input that is not one.
 //!
 //! The ordinary output on standard output is the same with and without the variable. Each judge
 //! module says what happened in so many words (`verdict(Outcome::..)`); nothing is inferred from
@@ -83,6 +88,16 @@ pub fn enabled() -> bool {
     std::env::var_os("SUBMITTER_EVENTS").is_some()
 }
 
+/// Whether the tool that drives submitter also answers questions: `ask` is among the
+/// comma-separated values of the variable.
+pub(crate) fn asks() -> bool {
+    std::env::var("SUBMITTER_EVENTS").is_ok_and(|value| asks_in(&value))
+}
+
+fn asks_in(value: &str) -> bool {
+    value.split(',').any(|part| part.trim() == "ask")
+}
+
 fn emit(value: Option<serde_json::Value>) {
     let Some(value) = value else {
         return;
@@ -90,11 +105,15 @@ fn emit(value: Option<serde_json::Value>) {
     if !enabled() {
         return;
     }
+    let _ = write(&value);
+}
+
+fn write(value: &serde_json::Value) -> std::io::Result<()> {
     // Standard output may be in the middle of a status line that is redrawn in place.
     let _ = std::io::stdout().flush();
     let mut stderr = std::io::stderr().lock();
-    let _ = writeln!(stderr, "{}{}", PREFIX, value);
-    let _ = stderr.flush();
+    writeln!(stderr, "{}{}", PREFIX, value)?;
+    stderr.flush()
 }
 
 fn with_state<T>(action: impl FnOnce(&mut State) -> T) -> T {
@@ -102,13 +121,46 @@ fn with_state<T>(action: impl FnOnce(&mut State) -> T) -> T {
     action(&mut state)
 }
 
-/// Something is asked of the user: see [`crate::prompt`] for the kinds and how the answer comes.
-pub(crate) fn ask(kind: &str, text: &str, options: &[&str]) {
-    let mut event = json!({"event": "ask", "kind": kind, "text": text});
+/// The answer of the tool to a question could not be used: `reason` is for the tool, `text` for
+/// the user.
+pub(crate) fn error(reason: &str, text: &str) {
+    emit(Some(error_event(reason, text)));
+}
+
+fn error_event(reason: &str, text: &str) -> serde_json::Value {
+    json!({"event": "error", "reason": reason, "text": text})
+}
+
+/// Something is asked of the tool: the module `prompt` has the kinds and how the answer comes.
+/// An error if the question could not be written, since then no answer will come.
+pub(crate) fn ask(
+    kind: &str,
+    site: &str,
+    field: &str,
+    text: &str,
+    detail: Option<&str>,
+    options: &[&str],
+) -> Result<(), String> {
+    write(&ask_event(kind, site, field, text, detail, options))
+        .map_err(|e| format!("Failed to ask through SUBMITTER_EVENTS: {}", e))
+}
+
+fn ask_event(
+    kind: &str,
+    site: &str,
+    field: &str,
+    text: &str,
+    detail: Option<&str>,
+    options: &[&str],
+) -> serde_json::Value {
+    let mut event = json!({"event": "ask", "kind": kind, "site": site, "field": field, "text": text});
+    if let Some(detail) = detail {
+        event["detail"] = json!(detail);
+    }
     if !options.is_empty() {
         event["options"] = json!(options);
     }
-    emit(Some(event));
+    event
 }
 
 /// The judge has the submission: prints the address of its page and reports it.
@@ -206,6 +258,38 @@ mod tests {
         let event = submitted_event(&mut state(), None, Some("abc")).unwrap();
         assert_eq!(event["id"], "abc");
         assert!(event.get("url").is_none());
+    }
+
+    #[test]
+    fn ask_events() {
+        let text = ask_event("text", "codeforces", "login", "Enter your codeforces login", None, &[]);
+        assert_eq!(
+            text,
+            json!({"event": "ask", "kind": "text", "site": "codeforces", "field": "login",
+                   "text": "Enter your codeforces login"})
+        );
+        let choice = ask_event("choice", "yosupo", "auth", "How", Some("Why"), &["Log in", "Anonymously"]);
+        assert_eq!(choice["detail"], "Why");
+        assert_eq!(choice["options"], json!(["Log in", "Anonymously"]));
+        // one line whatever the text is, and the text comes back as it was
+        let line = ask_event("text", "s", "f", "two\nlines \"quoted\"", Some("a\nb"), &[]).to_string();
+        assert!(!line.contains('\n'), "{}", line);
+        let back: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(back["text"], "two\nlines \"quoted\"");
+        assert_eq!(back["detail"], "a\nb");
+        assert_eq!(
+            error_event("no_answer", "No answer was given"),
+            json!({"event": "error", "reason": "no_answer", "text": "No answer was given"})
+        );
+    }
+
+    #[test]
+    fn asking_is_opted_into() {
+        assert!(asks_in("ask"));
+        assert!(asks_in("1, ask"));
+        assert!(!asks_in("1"));
+        assert!(!asks_in(""));
+        assert!(!asks_in("task"));
     }
 
     #[test]

@@ -6,7 +6,7 @@ pub mod kep;
 pub mod langmatch;
 pub mod luogu;
 pub mod new_yandex;
-pub mod prompt;
+mod prompt;
 pub mod yosupo;
 pub mod codeforces;
 pub mod doj;
@@ -43,6 +43,8 @@ pub fn clear(len: usize) {
 pub fn read_pasted_json<R: std::io::BufRead>(mut reader: R, site: &str) -> Result<String, String> {
     let mut input = String::new();
     let mut bracket_count = 0i32;
+    let mut in_string = false;
+    let mut escaped = false;
     loop {
         let mut line = String::new();
         let read = reader
@@ -58,14 +60,31 @@ pub fn read_pasted_json<R: std::io::BufRead>(mut reader: R, site: &str) -> Resul
             // A paste cut short: the JSON parser reports what is missing.
             return Ok(input);
         }
+        // Brackets inside a string (a cookie value, say) are not structure.
         for c in line.chars() {
-            if c == '[' || c == '{' {
-                bracket_count += 1;
-            } else if c == ']' || c == '}' {
-                bracket_count -= 1;
+            if escaped {
+                escaped = false;
+            } else if in_string {
+                match c {
+                    '\\' => escaped = true,
+                    '"' => in_string = false,
+                    _ => {}
+                }
+            } else {
+                match c {
+                    '"' => in_string = true,
+                    '[' | '{' => bracket_count += 1,
+                    ']' | '}' => bracket_count -= 1,
+                    _ => {}
+                }
             }
         }
         input.push_str(&line);
+        // A string ends on its line: one left open makes the paste wrong, not longer, and the
+        // JSON parser says what is wrong with it.
+        if in_string {
+            return Ok(input);
+        }
         if bracket_count <= 0 && !input.trim().is_empty() {
             return Ok(input);
         }
@@ -81,6 +100,21 @@ mod tests {
         let pasted = "\n[\n  {\"name\": \"a\", \"value\": \"1\"}\n]\nleft unread\n";
         let json = read_pasted_json(pasted.as_bytes(), "atcoder").unwrap();
         assert_eq!(json.trim(), "[\n  {\"name\": \"a\", \"value\": \"1\"}\n]");
+    }
+
+    #[test]
+    fn brackets_in_strings_do_not_count() {
+        let pasted = "[\n{\"name\": \"a\", \"value\": \"]]\\\"[\"},\n{\"name\": \"b\", \"value\": \"{[\"}\n]\nleft unread\n";
+        let json = read_pasted_json(pasted.as_bytes(), "atcoder").unwrap();
+        let cookies: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
+        assert_eq!(cookies.len(), 2);
+        assert_eq!(cookies[0]["value"], "]]\"[");
+    }
+
+    #[test]
+    fn string_left_open_does_not_wait_for_more() {
+        let json = read_pasted_json("[\"]\nnever read\n".as_bytes(), "atcoder").unwrap();
+        assert_eq!(json, "[\"]\n");
     }
 
     #[test]

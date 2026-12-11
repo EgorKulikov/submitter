@@ -53,8 +53,8 @@ impl CodechefClient {
             return Ok(());
         }
 
-        let login: String = crate::prompt::or_exit(crate::prompt::text("Enter your CodeChef login"));
-        let password: String = crate::prompt::or_exit(crate::prompt::secret("Enter your CodeChef password"));
+        let login: String = crate::prompt::question("codechef", "login", "Enter your CodeChef login").text()?;
+        let password: String = crate::prompt::question("codechef", "password", "Enter your CodeChef password").secret()?;
 
         self.login_with_credentials(&login, &password)
     }

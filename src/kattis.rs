@@ -32,14 +32,13 @@ impl KattisClient {
         let (username, token) = match (username, token) {
             (Some(u), Some(t)) => (u, t),
             _ => {
-                println!(
-                    "Download your .kattisrc from https://{}/download/kattisrc",
-                    self.hostname
-                );
-                let u: String =
-                    crate::prompt::or_exit(crate::prompt::text("Enter your Kattis username"));
-                let t: String =
-                    crate::prompt::or_exit(crate::prompt::text("Enter your Kattis token"));
+                let u = crate::prompt::question("kattis", "login", "Enter your Kattis username")
+                    .detail(format!(
+                        "Download your .kattisrc from https://{}/download/kattisrc",
+                        self.hostname
+                    ))
+                    .text()?;
+                let t = crate::prompt::question("kattis", "token", "Enter your Kattis token").secret()?;
                 (u.trim().to_string(), t.trim().to_string())
             }
         };

@@ -49,9 +49,10 @@ impl KepClient {
     }
 
     fn prompt_for_cookies(&mut self) -> Result<(), String> {
-        println!("Export your KEP.uz cookies using the EditThisCookie browser extension on a logged-in kep.uz tab");
-        println!("Paste the JSON cookies array:");
-        let input = crate::prompt::pasted_json("kep")?;
+        let input = crate::prompt::cookies(
+            "kep",
+            "Export your KEP.uz cookies using the EditThisCookie browser extension on a logged-in kep.uz tab",
+        )?;
         let cookies: Vec<serde_json::Value> = serde_json::from_str(input.trim())
             .map_err(|e| format!("Failed to parse cookies JSON: {}", e))?;
 

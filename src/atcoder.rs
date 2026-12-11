@@ -72,9 +72,10 @@ impl AtcoderClient {
             return Ok(());
         }
 
-        println!("Export your AtCoder cookies using the EditThisCookie browser extension on a logged-in atcoder.jp tab");
-        println!("Paste the JSON cookies array:");
-        let input = crate::prompt::pasted_json("atcoder")?;
+        let input = crate::prompt::cookies(
+            "atcoder",
+            "Export your AtCoder cookies using the EditThisCookie browser extension on a logged-in atcoder.jp tab",
+        )?;
 
         // Parse JSON cookies array
         let cookies: Vec<serde_json::Value> = serde_json::from_str(input.trim())

@@ -78,9 +78,10 @@ impl DojClient {
     }
 
     fn prompt_for_cookies(&mut self) -> Result<(), String> {
-        println!("Export your DOJ cookies using the EditThisCookie browser extension on a logged-in doj.kr tab");
-        println!("Paste the JSON cookies array:");
-        let input = crate::prompt::pasted_json("doj")?;
+        let input = crate::prompt::cookies(
+            "doj",
+            "Export your DOJ cookies using the EditThisCookie browser extension on a logged-in doj.kr tab",
+        )?;
         let cookies: Vec<serde_json::Value> = serde_json::from_str(input.trim())
             .map_err(|e| format!("Failed to parse cookies JSON: {}", e))?;
         let mut saved = 0;

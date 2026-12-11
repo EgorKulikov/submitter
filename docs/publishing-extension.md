@@ -12,6 +12,10 @@ Run the **Release** workflow as usual. It sets `version` in
 so the extension always carries the same number as the CLI, and its last
 job runs `scripts/publish_extension.py`.
 
+For a release that does not change the extension, untick
+**publish_extension** (`-f publish_extension=false`): the stores are then
+left alone.
+
 The script asks each store which versions it has and uploads only when
 the version is new, so re-running a release uploads nothing twice. Each
 upload is submitted for review; the store publishes it once the review
