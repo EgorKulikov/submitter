@@ -2,8 +2,6 @@ use crate::clear;
 use clipboard::{ClipboardContext, ClipboardProvider};
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::Input;
 use reqwest::blocking::Client;
 use reqwest::header::{ACCEPT, CONTENT_TYPE};
 use rs_sha512::{HasherContext, Sha512State};
@@ -190,18 +188,9 @@ fn save_data(data: &Data) {
 }
 
 fn get_data() -> Data {
-    let user: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-        .with_prompt("Enter your codeforces login")
-        .interact_on(&Term::stdout())
-        .unwrap();
-    let api_key: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-        .with_prompt("Enter your codeforces api key")
-        .interact_on(&Term::stdout())
-        .unwrap();
-    let api_secret: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-        .with_prompt("Enter your codeforces api secret")
-        .interact_on(&Term::stdout())
-        .unwrap();
+    let user: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces login"));
+    let api_key: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces api key"));
+    let api_secret: String = crate::prompt::or_exit(crate::prompt::text("Enter your codeforces api secret"));
     let data = Data {
         user,
         api_key,

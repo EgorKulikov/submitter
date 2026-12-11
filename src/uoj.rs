@@ -2,8 +2,6 @@ use crate::clear;
 use crate::http::HttpClient;
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::{Input, Password};
 use hmac::{Hmac, Mac};
 use md5::{Digest, Md5};
 use scraper::{Html, Selector};
@@ -129,14 +127,9 @@ impl UojClient {
             return Ok(());
         }
 
-        let login: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-            .with_prompt(format!("Enter your {} login", self.site_name))
-            .interact_on(&Term::stdout())
-            .unwrap();
-        let password: String = Password::with_theme(&dialoguer::theme::ColorfulTheme::default())
-            .with_prompt(format!("Enter your {} password", self.site_name))
-            .interact_on(&Term::stdout())
-            .unwrap();
+        let login = crate::prompt::or_exit(crate::prompt::text(&format!("Enter your {} login", self.site_name)));
+        let password =
+            crate::prompt::or_exit(crate::prompt::secret(&format!("Enter your {} password", self.site_name)));
 
         self.login_with_credentials(&login, &password)
     }

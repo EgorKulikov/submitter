@@ -2,9 +2,6 @@ use crate::clear;
 use crate::http::HttpClient;
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::theme::ColorfulTheme;
-use dialoguer::{Input, Password, Select};
 use regex::Regex;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -124,22 +121,11 @@ impl YosupoClient {
             "Log in with judge.yosupo.jp username + password",
             "Submit anonymously (remembered for 7 days)",
         ];
-        let sel = Select::with_theme(&ColorfulTheme::default())
-            .with_prompt("judge.yosupo.jp — no fresh auth state")
-            .items(choices)
-            .default(0)
-            .interact_on(&Term::stdout())
-            .map_err(|e| format!("prompt cancelled: {}", e))?;
+        let sel = crate::prompt::choice("judge.yosupo.jp — no fresh auth state", choices)?;
         match sel {
             0 => {
-                let username: String = Input::with_theme(&ColorfulTheme::default())
-                    .with_prompt("Username")
-                    .interact_on(&Term::stdout())
-                    .map_err(|e| e.to_string())?;
-                let password: String = Password::with_theme(&ColorfulTheme::default())
-                    .with_prompt("Password")
-                    .interact_on(&Term::stdout())
-                    .map_err(|e| e.to_string())?;
+                let username: String = crate::prompt::text("Username")?;
+                let password: String = crate::prompt::secret("Password")?;
                 let id_token = self.sign_in_with_password(&username, &password)?;
                 // Clear any prior anonymous choice — the user just chose login.
                 self.http.set_cookie(K_ANONYMOUS_UNTIL, "0");

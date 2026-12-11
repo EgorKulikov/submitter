@@ -2,8 +2,6 @@ use crate::clear;
 use crate::http::HttpClient;
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::Input;
 use regex::Regex;
 use reqwest::blocking::multipart;
 use std::thread;
@@ -39,15 +37,9 @@ impl KattisClient {
                     self.hostname
                 );
                 let u: String =
-                    Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-                        .with_prompt("Enter your Kattis username")
-                        .interact_on(&Term::stdout())
-                        .unwrap();
+                    crate::prompt::or_exit(crate::prompt::text("Enter your Kattis username"));
                 let t: String =
-                    Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-                        .with_prompt("Enter your Kattis token")
-                        .interact_on(&Term::stdout())
-                        .unwrap();
+                    crate::prompt::or_exit(crate::prompt::text("Enter your Kattis token"));
                 (u.trim().to_string(), t.trim().to_string())
             }
         };

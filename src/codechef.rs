@@ -2,8 +2,6 @@ use crate::clear;
 use crate::http::HttpClient;
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::{Input, Password};
 use std::thread;
 use std::time::Duration;
 
@@ -55,14 +53,8 @@ impl CodechefClient {
             return Ok(());
         }
 
-        let login: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-            .with_prompt("Enter your CodeChef login")
-            .interact_on(&Term::stdout())
-            .unwrap();
-        let password: String = Password::with_theme(&dialoguer::theme::ColorfulTheme::default())
-            .with_prompt("Enter your CodeChef password")
-            .interact_on(&Term::stdout())
-            .unwrap();
+        let login: String = crate::prompt::or_exit(crate::prompt::text("Enter your CodeChef login"));
+        let password: String = crate::prompt::or_exit(crate::prompt::secret("Enter your CodeChef password"));
 
         self.login_with_credentials(&login, &password)
     }

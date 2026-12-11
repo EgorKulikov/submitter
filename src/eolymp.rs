@@ -2,8 +2,6 @@ use crate::clear;
 use crate::http::HttpClient;
 use crossterm::execute;
 use crossterm::style::{Color, ResetColor, SetForegroundColor};
-use dialoguer::console::Term;
-use dialoguer::Input;
 use std::thread;
 use std::time::Duration;
 
@@ -36,10 +34,7 @@ impl EolympClient {
         println!("Generate an API key at https://eolymp.com/developer");
         println!("Required scopes: atlas:problem:read, atlas:submission:read,");
         println!("  atlas:submission:write, judge:contest:read, judge:contest:participate");
-        let key: String = Input::with_theme(&dialoguer::theme::ColorfulTheme::default())
-            .with_prompt("Enter your eolymp API key")
-            .interact_on(&Term::stdout())
-            .unwrap();
+        let key: String = crate::prompt::or_exit(crate::prompt::text("Enter your eolymp API key"));
         let key = key.trim().to_string();
 
         self.login_with_key(&key)

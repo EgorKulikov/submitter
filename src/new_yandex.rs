@@ -44,7 +44,7 @@ impl NewYandexClient {
     fn prompt_for_cookies(&mut self) -> Result<(), String> {
         println!("Export your Yandex cookies using the EditThisCookie browser extension on a logged-in yandex.ru tab");
         println!("Paste the JSON cookies array:");
-        let input = crate::read_pasted_json(std::io::stdin().lock(), "newyandex")?;
+        let input = crate::prompt::pasted_json("newyandex")?;
         let cookies: Vec<serde_json::Value> = serde_json::from_str(input.trim())
             .map_err(|e| format!("Failed to parse cookies JSON: {}", e))?;
         let mut saved = 0;

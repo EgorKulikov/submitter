@@ -16,6 +16,8 @@
 //! or `rejected`. If submitter exits without a `verdict`, the submission failed or its verdict
 //! could not be read, and the exit status is non-zero.
 //!
+//! An `ask` event is a question to the user, answered on standard input: see [`crate::prompt`].
+//!
 //! The ordinary output on standard output is the same with and without the variable. Each judge
 //! module says what happened in so many words (`verdict(Outcome::..)`); nothing is inferred from
 //! how a line is displayed.
@@ -98,6 +100,15 @@ fn emit(value: Option<serde_json::Value>) {
 fn with_state<T>(action: impl FnOnce(&mut State) -> T) -> T {
     let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
     action(&mut state)
+}
+
+/// Something is asked of the user: see [`crate::prompt`] for the kinds and how the answer comes.
+pub(crate) fn ask(kind: &str, text: &str, options: &[&str]) {
+    let mut event = json!({"event": "ask", "kind": kind, "text": text});
+    if !options.is_empty() {
+        event["options"] = json!(options);
+    }
+    emit(Some(event));
 }
 
 /// The judge has the submission: prints the address of its page and reports it.

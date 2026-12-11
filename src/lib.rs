@@ -6,6 +6,7 @@ pub mod kep;
 pub mod langmatch;
 pub mod luogu;
 pub mod new_yandex;
+pub mod prompt;
 pub mod yosupo;
 pub mod codeforces;
 pub mod doj;
