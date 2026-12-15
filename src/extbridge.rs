@@ -8,6 +8,9 @@ use std::time::{Duration, Instant};
 
 const SERVER_LIFETIME_SECS: u64 = 600; // 10 minutes
 
+/// The longest refusal message kept, in characters: a judge's refusal is a sentence.
+const MAX_REFUSAL_CHARS: usize = 500;
+
 #[derive(Debug, Clone)]
 pub struct Job {
     pub site: &'static str,
@@ -20,12 +23,63 @@ pub struct Handoff {
     pub port: u16,
     pub token: String,
     close_flag: Arc<AtomicBool>,
+    refusal: Arc<Mutex<Option<String>>>,
 }
 
 impl Handoff {
     pub fn signal_close(&self) {
         self.close_flag.store(true, Ordering::SeqCst);
     }
+
+    /// What the judge answered when it refused the submission the extension made, as the
+    /// extension read it off the page (`GET /refused/<token>?message=...`). No submission
+    /// will appear, so a caller waiting for one should stop and report this instead.
+    pub fn refusal(&self) -> Option<String> {
+        self.refusal.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+}
+
+/// The value of `name` in a request path's query string, percent-decoded.
+fn query_param(path: &str, name: &str) -> Option<String> {
+    let query = path.split_once('?')?.1;
+    query.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        (key == name).then(|| percent_decode(value))
+    })
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = |b: u8| (b as char).to_digit(16);
+        match bytes[i] {
+            b'%' if i + 2 < bytes.len() => {
+                match (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                    (Some(h), Some(l)) => {
+                        out.push((h * 16 + l) as u8);
+                        i += 3;
+                        continue;
+                    }
+                    _ => out.push(b'%'),
+                }
+            }
+            b'+' => out.push(b' '),
+            b => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A refusal message fit to print in a terminal: control characters (an escape sequence
+/// would be run by the terminal) and runs of whitespace become single spaces, and it is
+/// clamped to `MAX_REFUSAL_CHARS`.
+fn clean_refusal(message: &str) -> String {
+    let flat: String = message.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    let words: Vec<&str> = flat.split_whitespace().collect();
+    words.join(" ").chars().take(MAX_REFUSAL_CHARS).collect()
 }
 
 fn gen_token() -> String {
@@ -89,6 +143,8 @@ pub fn publish(job: Job, ttl: Duration) -> Result<Handoff, String> {
     let store_t = Arc::clone(&store);
     let close_flag = Arc::new(AtomicBool::new(false));
     let close_flag_t = Arc::clone(&close_flag);
+    let refusal = Arc::new(Mutex::new(None));
+    let refused = Refused { token: token.clone(), message: Arc::clone(&refusal) };
     let deadline = Instant::now() + Duration::from_secs(SERVER_LIFETIME_SECS);
 
     thread::spawn(move || {
@@ -99,7 +155,7 @@ pub fn publish(job: Job, ttl: Duration) -> Result<Handoff, String> {
             }
             match listener.accept() {
                 Ok((stream, _)) => {
-                    handle(stream, &store_t, &*close_flag_t);
+                    handle(stream, &store_t, &*close_flag_t, &refused);
                     // Keep the server running — /close/<token> may follow.
                 }
                 Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -110,10 +166,16 @@ pub fn publish(job: Job, ttl: Duration) -> Result<Handoff, String> {
         }
     });
 
-    Ok(Handoff { port, token, close_flag })
+    Ok(Handoff { port, token, close_flag, refusal })
 }
 
-fn handle(mut stream: TcpStream, store: &Store, close_flag: &AtomicBool) -> bool {
+/// Where the server keeps a refusal reported for the handoff's token.
+struct Refused {
+    token: String,
+    message: Arc<Mutex<Option<String>>>,
+}
+
+fn handle(mut stream: TcpStream, store: &Store, close_flag: &AtomicBool, refused: &Refused) -> bool {
     stream.set_read_timeout(Some(Duration::from_secs(2))).ok();
     let reader_stream = match stream.try_clone() {
         Ok(s) => s,
@@ -146,7 +208,10 @@ fn handle(mut stream: TcpStream, store: &Store, close_flag: &AtomicBool) -> bool
         "OPTIONS" => {
             // Chrome's Private Network Access preflight: respond with PNA + CORS
             // headers but do NOT consume the token — the actual GET follows.
-            if path.strip_prefix("/job/").is_some() || path.strip_prefix("/close/").is_some() {
+            if path.strip_prefix("/job/").is_some()
+                || path.strip_prefix("/close/").is_some()
+                || path.strip_prefix("/refused/").is_some()
+            {
                 let _ = stream.write_all(
                     b"HTTP/1.1 204 No Content\r\n\
                       Access-Control-Allow-Origin: *\r\n\
@@ -198,6 +263,25 @@ fn handle(mut stream: TcpStream, store: &Store, close_flag: &AtomicBool) -> bool
                     write_404(&mut stream);
                 }
                 false // server keeps running
+            } else if let Some(rest) = path.strip_prefix("/refused/") {
+                // The judge refused the submission the extension made. The token keeps
+                // another page from reporting one; the job was taken by now, so it is
+                // checked against the handoff's own token rather than the store.
+                let token = rest.split('?').next().unwrap_or("");
+                let message = query_param(path, "message").map(|m| clean_refusal(&m));
+                match message {
+                    Some(message) if token == refused.token && !message.is_empty() => {
+                        *refused.message.lock().unwrap_or_else(|e| e.into_inner()) = Some(message);
+                        let _ = stream.write_all(
+                            b"HTTP/1.1 204 No Content\r\n\
+                              Access-Control-Allow-Origin: *\r\n\
+                              Access-Control-Allow-Private-Network: true\r\n\
+                              Connection: close\r\n\r\n",
+                        );
+                    }
+                    _ => write_404(&mut stream),
+                }
+                false
             } else {
                 write_404(&mut stream);
                 false
@@ -368,6 +452,63 @@ mod tests {
         // After signaling, /close returns 204
         let r2 = reqwest::blocking::get(&close_url).unwrap();
         assert_eq!(r2.status(), 204);
+    }
+
+    #[test]
+    fn refused_endpoint_records_the_message_for_its_token_only() {
+        let job = Job {
+            site: "codeforces", url: "x".into(), language: "y".into(), source: "z".into(),
+        };
+        let handoff = publish(job, Duration::from_secs(30)).unwrap();
+        assert_eq!(handoff.refusal(), None);
+
+        let wrong = format!("http://127.0.0.1:{}/refused/deadbeef?message=nope", handoff.port);
+        assert_eq!(reqwest::blocking::get(&wrong).unwrap().status(), 404);
+        let empty = format!("http://127.0.0.1:{}/refused/{}?message=", handoff.port, handoff.token);
+        assert_eq!(reqwest::blocking::get(&empty).unwrap().status(), 404);
+        assert_eq!(handoff.refusal(), None);
+
+        let url = format!(
+            "http://127.0.0.1:{}/refused/{}?message=Practice%20is%20only%20allowed%20for%20finished%20and%20unfrozen%20contests",
+            handoff.port, handoff.token
+        );
+        let r = reqwest::blocking::get(&url).unwrap();
+        assert_eq!(r.status(), 204);
+        assert_eq!(
+            r.headers().get("access-control-allow-private-network").and_then(|v| v.to_str().ok()),
+            Some("true")
+        );
+        assert_eq!(
+            handoff.refusal().as_deref(),
+            Some("Practice is only allowed for finished and unfrozen contests")
+        );
+    }
+
+    #[test]
+    fn options_preflight_accepts_refused_path() {
+        let job = Job {
+            site: "codeforces", url: "x".into(), language: "y".into(), source: "z".into(),
+        };
+        let handoff = publish(job, Duration::from_secs(30)).unwrap();
+        let url = format!("http://127.0.0.1:{}/refused/{}?message=x", handoff.port, handoff.token);
+        let client = reqwest::blocking::Client::new();
+        let r = client.request(reqwest::Method::OPTIONS, &url).send().unwrap();
+        assert_eq!(r.status(), 204);
+        assert_eq!(handoff.refusal(), None);
+    }
+
+    #[test]
+    fn percent_decode_reads_utf8_and_keeps_a_malformed_escape() {
+        assert_eq!(percent_decode("a%20b%2Bc+d"), "a b+c d");
+        assert_eq!(percent_decode("%D0%9F%D1%80%D0%B0"), "Пра");
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("%zz%4"), "%zz%4");
+    }
+
+    #[test]
+    fn clean_refusal_drops_control_characters_and_clamps() {
+        assert_eq!(clean_refusal("  a\x1b[31m\n\tb  "), "a [31m b");
+        assert_eq!(clean_refusal(&"x".repeat(2000)).chars().count(), MAX_REFUSAL_CHARS);
     }
 
     #[test]

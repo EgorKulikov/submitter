@@ -323,6 +323,15 @@ pub fn submit(task_url: String, language: String, source: String) {
     'outer: loop {
         clear(last_len);
         last_len = 0;
+        // Codeforces answers a submission it does not take (a running contest the user is
+        // not registered for, code sent before) on the page alone, and no submission
+        // appears for the polling below to find. The extension reports what the page said.
+        if tracking_id.is_none() {
+            if let Some(message) = handoff.as_ref().and_then(|h| h.refusal()) {
+                eprintln!("Codeforces says: {}", message);
+                std::process::exit(1);
+            }
+        }
         let api_url = url(
             "user.status".to_string(),
             vec![

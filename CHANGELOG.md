@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Codeforces: a submission Codeforces refuses in the browser (practice in a
+  contest that is not finished, a running contest the user is not registered
+  for, the same code sent before) no longer leaves submitter polling for a
+  submission that will never appear. The extension reads the refusal off the
+  page and submitter prints it (`Codeforces says: ...`) and exits with a
+  failure. The extension now runs on every Codeforces page, since the refusal
+  can be shown on any of them.
+
 ## [1.3] - 2026-12-11
 
 ### Added

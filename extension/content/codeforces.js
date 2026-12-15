@@ -25,6 +25,18 @@ if (location.hostname === 'codeforces.com') {
       return form ? form.querySelector('input[type=submit]') : null;
     }, 10000);
     if (!submitBtn) throw new Error('submit button not found');
+    // The page Codeforces answers with says whether it took the submission, and
+    // codeforces-refusal.js reads it there for this handoff.
+    const handoff = window.__submitterHandoff;
+    if (handoff) {
+      try {
+        sessionStorage.setItem('__submitterSubmitted', JSON.stringify({
+          port: handoff.port,
+          token: handoff.token,
+          at: Date.now(),
+        }));
+      } catch (_) {}
+    }
     submitBtn.click();
   };
 
