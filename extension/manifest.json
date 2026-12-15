@@ -59,6 +59,11 @@
         "content/activator.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://codeforces.com/*"],
+      "js": ["content/codeforces-refusal.js"],
+      "run_at": "document_idle"
     }
   ],
   "background": {

@@ -31,6 +31,11 @@ the source from a short-lived loopback server in `submitter`, then
 pastes + picks the language + clicks Submit. If anything goes wrong, a
 yellow banner explains and the source is still on your clipboard.
 
+On Codeforces it also reads the page that answers the click: if Codeforces
+refuses the submission (a contest you are not registered for, the same code
+sent before), it reports the reason to `submitter`, which prints it and
+exits instead of waiting for a submission that will not appear.
+
 The extension is purely additive — uninstall it and `submitter` works
 exactly as before.
 
