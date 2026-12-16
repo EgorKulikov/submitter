@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-16
+
+### Fixed
+- Eolymp: newer archive problems could not be submitted to ("problem not
+  found"), because the number in the address was taken for the problem's ID.
+  Where that number was the ID of another problem, the solution went to that
+  one.
+
 ## [1.3] - 2026-12-11
 
 ### Added
@@ -129,7 +137,9 @@ First stable release.
 - Pre-built `.deb`, `.dmg` (aarch64), and `.exe` binaries published
   via a manual GitHub Actions release workflow.
 
-[Unreleased]: https://github.com/EgorKulikov/submitter/compare/v1.2...HEAD
+[Unreleased]: https://github.com/EgorKulikov/submitter/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/EgorKulikov/submitter/compare/v1.3...v1.3.1
+[1.3]: https://github.com/EgorKulikov/submitter/compare/v1.2...v1.3
 [1.2]: https://github.com/EgorKulikov/submitter/compare/v1.1...v1.2
 [1.1]: https://github.com/EgorKulikov/submitter/compare/v1.0...v1.1
 [1.0]: https://github.com/EgorKulikov/submitter/releases/tag/v1.0

@@ -111,6 +111,23 @@ impl EolympClient {
         Err(format!("Problem {} not found in contest", problem_index))
     }
 
+    /// Find the ID and title of an archive problem by the number its address has.
+    /// The API takes IDs only, and the two are the same just for older problems.
+    pub fn find_problem_in_archive(
+        &mut self,
+        space_url: &str,
+        number: &str,
+    ) -> Result<(String, String), String> {
+        let number: i64 = number
+            .parse()
+            .map_err(|_| format!("Invalid problem number: {}", number))?;
+        let json = self
+            .http
+            .get_json(&format!("{}/problems?size=100&search={}", space_url, number))?;
+        problem_with_number(&json, number)
+            .ok_or_else(|| format!("Problem {} not found in the archive", number))
+    }
+
     /// Submit to a contest problem via judge.SubmissionService
     pub fn submit_contest(
         &mut self,
@@ -415,16 +432,28 @@ impl EolympClient {
     }
 }
 
+/// The ID and title of the problem with this number in a list of problems
+fn problem_with_number(list: &serde_json::Value, number: i64) -> Option<(String, String)> {
+    let problem = list
+        .get("items")?
+        .as_array()?
+        .iter()
+        .find(|p| p.get("number").and_then(|v| v.as_i64()) == Some(number))?;
+    let id = problem.get("id")?.as_str()?.to_string();
+    let title = problem.get("title").and_then(|v| v.as_str()).unwrap_or(&id);
+    Some((id.clone(), title.to_string()))
+}
+
 /// Parse an eolymp URL
 /// Contest: https://eolymp.com/en/contests/CONTEST_ID/problems/LETTER -> ContestProblem
-/// Archive: https://eolymp.com/en/problems/ID -> ArchiveProblem
+/// Archive: https://eolymp.com/en/problems/NUMBER -> ArchiveProblem
 enum EolympUrl {
     ContestProblem {
         contest_id: String,
         problem_index: String,
     },
     ArchiveProblem {
-        problem_id: String,
+        number: String,
     },
 }
 
@@ -450,10 +479,9 @@ fn parse_url(url: &str) -> Option<EolympUrl> {
     for prefix in ["/problems/", "/problem/"] {
         if let Some(pos) = url.find(prefix) {
             let after = &url[pos + prefix.len()..];
-            let pid = after.split('/').next().unwrap_or(after);
-            let pid = pid.split('?').next().unwrap_or(pid);
+            let number = after.split(['/', '?', '#']).next().unwrap_or(after);
             return Some(EolympUrl::ArchiveProblem {
-                problem_id: pid.to_string(),
+                number: number.to_string(),
             });
         }
     }
@@ -585,7 +613,17 @@ pub fn submit(url: String, language: String, source: String) {
                 std::process::exit(1);
             }
         }
-        EolympUrl::ArchiveProblem { problem_id } => {
+        EolympUrl::ArchiveProblem { number } => {
+            let (problem_id, problem_title) =
+                match client.find_problem_in_archive(&space_url, &number) {
+                    Ok(found) => found,
+                    Err(e) => {
+                        eprintln!("{}", e);
+                        std::process::exit(1);
+                    }
+                };
+            println!("Problem: {}", problem_title);
+
             println!("Submitting");
             let submission_id =
                 match client.submit_archive(&space_url, &problem_id, &lang_id, &source) {
@@ -603,5 +641,27 @@ pub fn submit(url: String, language: String, source: String) {
                 std::process::exit(1);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_problem_is_found_by_its_number() {
+        // Problem 12336 has the ID 57108; 12336 could be the ID of another one.
+        let found = serde_json::json!({"total": 3, "items": [
+            {"id": "12336", "number": 11000, "title": "Not this one"},
+            {"id": "57108", "number": 12336, "title": "Square of Fortune"},
+            {"id": "70000", "number": 123360, "title": "Nor this one"},
+        ]});
+        assert_eq!(
+            problem_with_number(&found, 12336),
+            Some(("57108".to_string(), "Square of Fortune".to_string()))
+        );
+        assert_eq!(problem_with_number(&found, 57108), None);
+        // What an empty result looks like
+        assert_eq!(problem_with_number(&serde_json::json!({}), 1), None);
     }
 }
